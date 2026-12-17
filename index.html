@@ -51,16 +51,130 @@
                     </label>
                 </div>
             </div>
-            <button onclick="runCalculations()" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-xl font-semibold shadow-md transition-all flex items-center gap-2 text-sm whitespace-nowrap">
+            <button id="calcBtn" onclick="runCalculations()" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-xl font-semibold shadow-md transition-all flex items-center gap-2 text-sm whitespace-nowrap">
                 <i class="fa-solid fa-calculator"></i> Calculate Schedule
             </button>
         </div>
 
+        <!-- Peptide tabs -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-1" id="peptideTabs"></div>
+
+        <!-- New peptide form -->
+        <div id="newPeptideView" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-5">
+            <div>
+                <h2 class="text-lg font-bold flex items-center gap-2 text-slate-800">
+                    <i class="fa-solid fa-flask-vial text-blue-500"></i> Add a Peptide
+                </h2>
+                <p class="text-xs text-slate-500 mt-1">Creates a separate dashboard tab with its own stock, vials and schedule. Everything can be changed later on that tab.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                    <div class="text-sm font-bold text-slate-700 border-b border-slate-200 pb-2">Peptide & Stock on Hand</div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 mb-1">Name (tab label)</label>
+                        <input type="text" id="npName" maxlength="24" placeholder="e.g. BPC" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">mg per Vial</label>
+                            <input type="number" step="0.1" min="0" id="npMg" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Vials on Hand</label>
+                            <input type="number" min="0" id="npVials" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">BAC ml per Bottle</label>
+                            <input type="number" min="0" id="npBacMl" value="30" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">BAC Bottles for this Peptide</label>
+                            <input type="number" min="0" id="npBacVials" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Cartridge Size (ml)</label>
+                            <input type="number" min="0" id="npCartSize" value="3" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Cartridges for this Peptide</label>
+                            <input type="number" min="0" id="npCartCount" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Pen Max Units</label>
+                            <input type="number" min="1" id="npPenUnits" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Sterility Window (days)</label>
+                            <input type="number" min="1" id="npSterility" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-5">
+                    <div class="bg-blue-50 p-4 rounded-xl border border-blue-100 space-y-3">
+                        <div class="text-sm font-bold text-blue-900 border-b border-blue-100 pb-2">Protocol</div>
+                        <div class="grid grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Dose (mg)</label>
+                                <input type="number" step="0.05" min="0" id="npDose" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Start Date</label>
+                                <input type="date" id="npStart" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Weeks</label>
+                                <input type="number" min="1" id="npWeeks" value="12" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Days of the Week</label>
+                            <div class="flex flex-wrap gap-1.5" id="npDays"></div>
+                        </div>
+                        <div class="text-xs text-blue-800" id="npPreview"></div>
+                    </div>
+
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                        <label class="flex items-center justify-between gap-3 cursor-pointer">
+                            <div>
+                                <div class="text-sm font-bold text-slate-700">Already have a mixed vial?</div>
+                                <div class="text-xs text-slate-500">Otherwise the first vial is mixed on the first dose</div>
+                            </div>
+                            <input type="checkbox" id="npHasVial" onchange="document.getElementById('npVialFields').classList.toggle('hidden', !this.checked)" class="w-5 h-5 text-blue-600 rounded cursor-pointer">
+                        </label>
+                        <div id="npVialFields" class="hidden grid grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Date Mixed</label>
+                                <input type="date" id="npVialDate" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">mg in Vial</label>
+                                <input type="number" step="0.1" min="0" id="npVialMg" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">BAC Used (ml)</label>
+                                <input type="number" step="0.1" min="0" id="npVialBac" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
+                <button onclick="switchPeptide(currentPeptideId())" class="text-sm font-semibold text-slate-500 hover:text-slate-700 px-4 py-2">Cancel</button>
+                <button onclick="createPeptide()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-semibold shadow-md transition text-sm">
+                    <i class="fa-solid fa-plus mr-1"></i> Create Dashboard
+                </button>
+            </div>
+        </div>
+
+        <div id="dashboardView" class="space-y-6">
         <div id="countdownWidget" class="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl shadow-sm border border-blue-700 p-6 text-white flex flex-col sm:flex-row items-center justify-between gap-4 hidden">
             <div class="flex items-center gap-4">
                 <div class="bg-white/20 p-3 rounded-xl backdrop-blur-sm"><i class="fa-regular fa-clock text-2xl"></i></div>
                 <div>
-                    <h3 class="text-blue-100 font-medium text-sm">Next Scheduled Dose</h3>
+                    <h3 class="text-blue-100 font-medium text-sm" id="cdTitle">Next Scheduled Dose</h3>
                     <div class="text-2xl font-black tracking-tight mt-0.5" id="cdStatus">Due in -- Days</div>
                 </div>
             </div>
@@ -199,6 +313,14 @@
                     </h2>
                     
                     <div class="space-y-4">
+                        <div class="flex items-center justify-between gap-3 bg-slate-50 p-3 rounded-lg border border-slate-100">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-700">Peptide Name</div>
+                                <div class="text-xs text-slate-500">Shown on this dashboard's tab</div>
+                            </div>
+                            <input type="text" id="setName" maxlength="24" class="w-32 p-2 border border-slate-300 rounded-lg bg-white text-sm text-center font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500" onchange="renamePeptide(this.value)">
+                        </div>
+
                         <!-- Reconstitution Override -->
                         <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
                             <label class="block text-sm font-bold text-blue-900 mb-1">Reconstitution Override (ml)</label>
@@ -238,6 +360,10 @@
                                 <label for="setPooling" class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 cursor-pointer"></label>
                             </div>
                         </div>
+
+                        <button id="deletePeptideBtn" onclick="deletePeptide()" class="w-full text-xs font-semibold text-red-500 hover:text-red-700 hover:bg-red-50 border border-red-100 rounded-lg py-2 transition">
+                            <i class="fa-solid fa-trash-can mr-1"></i> Delete this peptide dashboard
+                        </button>
                     </div>
                 </div>
 
@@ -316,9 +442,47 @@
                         <h2 class="text-lg font-bold flex items-center gap-2 text-slate-800">
                             <i class="fa-regular fa-calendar-check text-amber-500"></i> Dosing Schedule & Tracker
                         </h2>
-                        <button onclick="addScheduleRow()" class="text-sm font-semibold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition">
-                            <i class="fa-solid fa-plus mr-1"></i> Add Week
-                        </button>
+                        <div class="flex items-center gap-2">
+                            <button onclick="openDoseBuilder()" class="text-sm font-semibold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition">
+                                <i class="fa-solid fa-calendar-plus mr-1"></i> Add Doses
+                            </button>
+                            <button onclick="addScheduleRow()" title="Add one dose on the next protocol day" class="text-sm font-semibold text-slate-600 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition">
+                                <i class="fa-solid fa-plus mr-1"></i> 1
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="doseBuilder" class="hidden mb-5 bg-blue-50 border border-blue-100 rounded-xl p-4 space-y-3">
+                        <div class="text-sm font-bold text-blue-900">Add doses on a weekly protocol</div>
+                        <div class="grid grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Start Date</label>
+                                <input type="date" id="builderStart" oninput="updateBuilderPreview()" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Dose (mg)</label>
+                                <input type="number" step="0.05" min="0" id="builderDose" oninput="updateBuilderPreview()" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Weeks</label>
+                                <input type="number" min="1" id="builderWeeks" oninput="updateBuilderPreview()" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Days of the Week</label>
+                            <div class="flex flex-wrap gap-1.5" id="builderDays"></div>
+                        </div>
+                        <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                            <input type="checkbox" id="builderReplace" checked onchange="updateBuilderPreview()" class="w-4 h-4 text-blue-600 rounded">
+                            Replace untaken doses on or after the start date
+                        </label>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="text-xs text-blue-800" id="builderPreview"></div>
+                            <div class="flex gap-2 justify-end">
+                                <button onclick="document.getElementById('doseBuilder').classList.add('hidden')" class="text-sm font-semibold text-slate-500 hover:text-slate-700 px-3 py-1.5">Cancel</button>
+                                <button onclick="applyDoseBuilder()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg font-semibold text-sm transition">Add to Schedule</button>
+                            </div>
+                        </div>
                     </div>
                     
                     <div class="space-y-2" id="scheduleContainer">
@@ -328,6 +492,7 @@
 
             </div>
         </div>
+        </div>
     </div>
 
     <script type="module">
@@ -335,13 +500,16 @@
         import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Pre-configured State based on User Instructions (Sep 22 start, 9 unopened, 40-day sterility)
-        window.appState = {
-            medication: { mg: 5, vials: 9 }, // 9 unopened
-            agent: { ml: 30, vials: 9 }, // 9 unopened
-            hardware: { cartridgeSize: 3, cartridgeCount: 9 }, // 9 unopened
+        // Each peptide is its own dashboard. Older saved data (a single dashboard) becomes the "R" peptide.
+        const DEFAULT_R = {
+            id: 'r',
+            name: 'R',
+            medication: { mg: 5, vials: 9 },
+            agent: { ml: 30, vials: 9 },
+            hardware: { cartridgeSize: 3, cartridgeCount: 9 },
             settings: { penMaxUnits: 60, sterilityDays: 40, poolLeftovers: true, bacOverride: '' },
             activeVial: { active: true, dateMixed: '2026-09-22', mgTotal: 5, bacMl: 2 },
+            protocol: { days: [2], dose: 1 },
             schedule: [
                 { id: '1', date: '2026-09-22', dose: 0.5, taken: true, site: 'Right Stomach' },
                 { id: '2', date: '2026-09-29', dose: 1.0, taken: true, site: 'Left Stomach' },
@@ -361,6 +529,29 @@
                 { id: '16', date: '2027-01-05', dose: 3.0, taken: false, site: '' },
             ]
         };
+        window.store = { version: 2, peptides: [DEFAULT_R] };
+
+        // The selected tab is a per-device preference, so it lives outside the synced data
+        const TAB_KEY = 'peptideTrackerTab';
+        let currentId = null;
+        try { currentId = localStorage.getItem(TAB_KEY); } catch (e) {}
+        let showingNewForm = false;
+
+        function currentPeptideId() {
+            const ids = store.peptides.map(p => p.id);
+            return ids.includes(currentId) ? currentId : ids[0];
+        }
+        // Existing dashboard code reads `appState`; it always means the peptide on the selected tab
+        Object.defineProperty(window, 'appState', { get: () => store.peptides.find(p => p.id === currentPeptideId()), configurable: true });
+
+        function migrateStore(data) {
+            if (data && Array.isArray(data.peptides)) return data;
+            if (data && Array.isArray(data.schedule)) {
+                const { updatedAt, ...peptide } = data;
+                return { version: 2, updatedAt, peptides: [{ id: 'r', name: 'R', ...peptide }] };
+            }
+            return null;
+        }
 
         const SITES = ['Left Stomach', 'Right Stomach', 'Left Thigh', 'Right Thigh', 'Left Arm', 'Right Arm', 'Other'];
 
@@ -407,11 +598,11 @@
         }
 
         function writeLocal() {
-            try { localStorage.setItem(LOCAL_KEY, JSON.stringify(window.appState)); } catch (e) { console.error("Local save error:", e); }
+            try { localStorage.setItem(LOCAL_KEY, JSON.stringify(window.store)); } catch (e) { console.error("Local save error:", e); }
         }
 
         function adoptCloudData(data) {
-            window.appState = data;
+            window.store = data;
             writeLocal();
             renderUI();
         }
@@ -421,19 +612,19 @@
             let firstSnapshot = true;
             unsubscribeCloud = onSnapshot(userDocRef(), (snap) => {
                 if (snap.metadata.hasPendingWrites) return; // Echo of our own unsent write
-                const cloud = snap.exists() ? snap.data() : null;
+                const cloud = snap.exists() ? migrateStore(snap.data()) : null;
 
                 if (firstSnapshot) {
                     firstSnapshot = false;
                     if (!cloud) { saveState(); return; } // First sign-in anywhere: upload this device's data
-                    if (stableStringify(cloud) !== stableStringify(window.appState)) {
+                    if (stableStringify(cloud) !== stableStringify(window.store)) {
                         const fmt = (t) => t ? new Date(t).toLocaleString() : 'unknown';
                         const useCloud = confirm(
                             `Your cloud data is different from the data on this device.\n\n` +
-                            `Cloud: last saved ${fmt(cloud.updatedAt)}\nThis device: last saved ${fmt(window.appState.updatedAt)}\n\n` +
+                            `Cloud: last saved ${fmt(cloud.updatedAt)}\nThis device: last saved ${fmt(window.store.updatedAt)}\n\n` +
                             `OK = use the cloud data on this device\nCancel = replace the cloud data with this device's data`
                         );
-                        try { localStorage.setItem(LOCAL_KEY + '.beforeSync', JSON.stringify(useCloud ? window.appState : cloud)); } catch (e) {}
+                        try { localStorage.setItem(LOCAL_KEY + '.beforeSync', JSON.stringify(useCloud ? window.store : cloud)); } catch (e) {}
                         if (useCloud) adoptCloudData(cloud); else { saveState(); return; }
                     }
                     setSyncStatus('synced');
@@ -441,7 +632,7 @@
                 }
 
                 // Change made on another device
-                if (cloud && stableStringify(cloud) !== stableStringify(window.appState)) adoptCloudData(cloud);
+                if (cloud && stableStringify(cloud) !== stableStringify(window.store)) adoptCloudData(cloud);
                 setSyncStatus('synced');
             }, (error) => {
                 console.error("Error syncing data:", error);
@@ -450,14 +641,14 @@
         }
 
         window.saveState = async function() {
-            window.appState.updatedAt = Date.now();
+            window.store.updatedAt = Date.now();
             writeLocal();
             if (!user) { setSyncStatus('local'); return; }
 
             setSyncStatus('saving');
             try {
                 // JSON round trip drops undefined values, which Firestore rejects
-                await setDoc(userDocRef(), JSON.parse(JSON.stringify(window.appState)));
+                await setDoc(userDocRef(), JSON.parse(JSON.stringify(window.store)));
                 setSyncStatus('synced');
             } catch (e) {
                 console.error("Save error:", e);
@@ -504,7 +695,7 @@
         }
 
         window.exportBackup = function() {
-            const blob = new Blob([JSON.stringify(window.appState, null, 2)], { type: 'application/json' });
+            const blob = new Blob([JSON.stringify(window.store, null, 2)], { type: 'application/json' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
             a.download = `pepcalc-backup-${todayStr()}.json`;
@@ -519,13 +710,13 @@
             const reader = new FileReader();
             reader.onload = () => {
                 let data;
-                try { data = JSON.parse(reader.result); } catch (e) { data = null; }
-                if (!data || !Array.isArray(data.schedule) || !data.activeVial || !data.medication) {
+                try { data = migrateStore(JSON.parse(reader.result)); } catch (e) { data = null; }
+                if (!data || !data.peptides.length || !data.peptides.every(pep => Array.isArray(pep.schedule) && pep.activeVial && pep.medication)) {
                     alert("That file isn't a PepCalc backup.");
                     return;
                 }
                 if (!confirm(`Replace all current data with this backup from ${file.name}?`)) return;
-                window.appState = data;
+                window.store = data;
                 renderUI();
                 saveState();
             };
@@ -535,20 +726,27 @@
         function loadLocalState() {
             try {
                 const localData = localStorage.getItem(LOCAL_KEY);
-                if (localData) window.appState = JSON.parse(localData);
+                const data = localData ? migrateStore(JSON.parse(localData)) : null;
+                if (data) window.store = data;
             } catch (e) { console.error("Local load error:", e); }
         }
 
         // Fill in fields added in later versions so older saved data keeps working
         function normalizeState() {
-            if (!Array.isArray(appState.vialArchive)) appState.vialArchive = [];
-            // Old "units left before this dose" entries become "units left after the previous injection"
-            appState.schedule.forEach((week, i) => {
-                if (isNumberSet(week.cartridgeLeft)) {
-                    const prev = appState.schedule[i - 1];
-                    if (prev && !isNumberSet(prev.actualLeft)) prev.actualLeft = week.cartridgeLeft;
-                    week.cartridgeLeft = '';
-                }
+            store.version = 2;
+            store.peptides.forEach((pep, n) => {
+                if (!pep.id) pep.id = n === 0 ? 'r' : newId();
+                if (!pep.name) pep.name = n === 0 ? 'R' : `Peptide ${n + 1}`;
+                if (!Array.isArray(pep.vialArchive)) pep.vialArchive = [];
+                if (!pep.protocol || !Array.isArray(pep.protocol.days)) pep.protocol = { days: [], dose: '' };
+                // Old "units left before this dose" entries become "units left after the previous injection"
+                pep.schedule.forEach((week, i) => {
+                    if (isNumberSet(week.cartridgeLeft)) {
+                        const prev = pep.schedule[i - 1];
+                        if (prev && !isNumberSet(prev.actualLeft)) prev.actualLeft = week.cartridgeLeft;
+                        week.cartridgeLeft = '';
+                    }
+                });
             });
         }
 
@@ -623,11 +821,11 @@
             const av = appState.activeVial;
             if (!confirm(`Discard the vial mixed on ${av.dateMixed}? It will move to Past Vials and a new active vial will be started.`)) return;
 
-            const { activeAfterTaken } = simulate();
+            const { activeAfterTaken, futureBacMl } = simulate();
             const concentration = av.mgTotal / av.bacMl;
             const archivedIds = archivedWeekIds();
             appState.vialArchive.push({
-                id: Math.random().toString(36).substr(2, 9),
+                id: newId(),
                 dateMixed: av.dateMixed,
                 mgTotal: av.mgTotal,
                 bacMl: av.bacMl,
@@ -638,7 +836,7 @@
                 // Taken doses that came out of this vial, so the next vial doesn't count them again
                 weekIds: appState.schedule.filter(w => w.taken && !archivedIds.has(w.id) && w.date >= av.dateMixed).map(w => w.id)
             });
-            appState.activeVial = { active: true, dateMixed: todayStr(), mgTotal: appState.medication.mg, bacMl: av.bacMl };
+            appState.activeVial = { active: true, dateMixed: todayStr(), mgTotal: appState.medication.mg, bacMl: futureBacMl };
             renderUI();
             saveState();
         }
@@ -665,6 +863,7 @@
             }
             
             cdWidget.classList.remove('hidden');
+            document.getElementById('cdTitle').innerText = `Next ${appState.name} Dose`;
             const targetDate = new Date(nextDose.date);
             // Adjust for timezone differences when parsing YYYY-MM-DD
             targetDate.setMinutes(targetDate.getMinutes() + targetDate.getTimezoneOffset());
@@ -691,6 +890,12 @@
 
         function renderUI() {
             normalizeState();
+            renderTabs();
+            document.getElementById('newPeptideView').classList.toggle('hidden', !showingNewForm);
+            document.getElementById('dashboardView').classList.toggle('hidden', showingNewForm);
+            document.getElementById('calcBtn').classList.toggle('hidden', showingNewForm);
+            document.getElementById('setName').value = appState.name;
+            document.getElementById('deletePeptideBtn').classList.toggle('hidden', store.peptides.length < 2);
 
             // Inventory
             document.getElementById('medMg').value = appState.medication.mg;
@@ -743,7 +948,7 @@
                         <div class="w-8 flex justify-center">
                             <input type="checkbox" ${isTaken ? 'checked' : ''} onchange="updateSchedule(${index}, 'taken', this.checked)" class="w-5 h-5 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 cursor-pointer">
                         </div>
-                        <div class="w-10 text-center text-[10px] font-black text-slate-400 uppercase tracking-wider hidden sm:block">W${index + 1}</div>
+                        <div class="w-10 text-center text-[10px] font-black text-slate-400 uppercase tracking-wider hidden sm:block">#${index + 1}</div>
                     </div>
                     
                     <div class="flex-1 w-full grid grid-cols-2 sm:grid-cols-12 gap-2">
@@ -800,16 +1005,13 @@
 
         window.addScheduleRow = function() {
             const lastWeek = appState.schedule[appState.schedule.length - 1];
-            let newDate = new Date().toISOString().split('T')[0];
-            if (lastWeek) {
-                const d = new Date(lastWeek.date);
-                d.setDate(d.getDate() + 7);
-                newDate = d.toISOString().split('T')[0];
-            }
-            const newDose = lastWeek ? lastWeek.dose : 0.5;
+            const days = appState.protocol.days;
+            let newDate = todayStr();
+            if (lastWeek) newDate = days.length ? nextProtocolDate(lastWeek.date, days) : addDays(lastWeek.date, 7);
+            const newDose = lastWeek ? lastWeek.dose : (parseFloat(appState.protocol.dose) || 0.5);
             
             appState.schedule.push({
-                id: Math.random().toString(36).substr(2, 9),
+                id: newId(),
                 date: newDate,
                 dose: newDose,
                 taken: false,
@@ -825,6 +1027,203 @@
             renderSchedule();
             updateActiveVialStats();
             updateCountdown();
+            saveState();
+        }
+
+        function newId() { return Math.random().toString(36).substr(2, 9); }
+
+        function escapeHtml(text) {
+            return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // Schedule dates are plain YYYY-MM-DD strings; do day arithmetic in UTC so time zones can't shift them
+        function addDays(dateStr, n) {
+            const d = new Date(dateStr + 'T00:00:00Z');
+            d.setUTCDate(d.getUTCDate() + n);
+            return d.toISOString().slice(0, 10);
+        }
+        function weekdayOf(dateStr) { return new Date(dateStr + 'T00:00:00Z').getUTCDay(); }
+        function protocolDates(start, days, weeks) {
+            const dates = [];
+            for (let i = 0; i < weeks * 7; i++) {
+                const d = addDays(start, i);
+                if (days.includes(weekdayOf(d))) dates.push(d);
+            }
+            return dates;
+        }
+        function nextProtocolDate(after, days) {
+            for (let i = 1; i <= 7; i++) {
+                const d = addDays(after, i);
+                if (days.includes(weekdayOf(d))) return d;
+            }
+            return addDays(after, 7);
+        }
+        function sortSchedule(schedule) {
+            schedule.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+        }
+
+        const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        function renderDayChips(containerId, selected, onChange) {
+            document.getElementById(containerId).innerHTML = WEEKDAYS.map((label, d) => `
+                <label class="cursor-pointer">
+                    <input type="checkbox" value="${d}" ${selected.includes(d) ? 'checked' : ''} onchange="${onChange}" class="peer sr-only">
+                    <span class="inline-block px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-600 peer-checked:bg-blue-600 peer-checked:border-blue-600 peer-checked:text-white transition">${label}</span>
+                </label>`).join('');
+        }
+        function selectedDays(containerId) {
+            return [...document.querySelectorAll(`#${containerId} input:checked`)].map(el => parseInt(el.value, 10));
+        }
+        function describeDates(dates) {
+            if (!dates.length) return 'No doses match these settings.';
+            const fmt = d => `${WEEKDAYS[weekdayOf(d)]} ${d}`;
+            return `${dates.length} dose${dates.length === 1 ? '' : 's'}: ${fmt(dates[0])} &rarr; ${fmt(dates[dates.length - 1])}`;
+        }
+
+        // ---------- Tabs ----------
+        function renderTabs() {
+            const activeId = currentPeptideId();
+            const base = 'px-4 py-2 rounded-xl border text-sm font-bold whitespace-nowrap transition';
+            document.getElementById('peptideTabs').innerHTML = store.peptides.map(pep => {
+                const active = !showingNewForm && pep.id === activeId;
+                return `<button onclick="switchPeptide('${pep.id}')" class="${base} ${active ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-white border-slate-200 text-slate-600 hover:border-blue-300'}">${escapeHtml(pep.name)}</button>`;
+            }).join('') + `<button onclick="showNewPeptideForm()" class="${base} ${showingNewForm ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-white border-dashed border-blue-300 text-blue-600 hover:bg-blue-50'}"><i class="fa-solid fa-plus mr-1"></i> Add Peptide</button>`;
+        }
+
+        window.currentPeptideId = currentPeptideId;
+
+        window.switchPeptide = function(id) {
+            currentId = id;
+            showingNewForm = false;
+            try { localStorage.setItem(TAB_KEY, id); } catch (e) {}
+            document.getElementById('resultsPanel').classList.add('hidden');
+            document.getElementById('doseBuilder').classList.add('hidden');
+            renderUI();
+        }
+
+        window.renamePeptide = function(value) {
+            const name = value.trim();
+            if (!name) { document.getElementById('setName').value = appState.name; return; }
+            appState.name = name;
+            renderUI();
+            saveState();
+        }
+
+        window.deletePeptide = function() {
+            if (store.peptides.length < 2) return;
+            if (!confirm(`Delete the ${appState.name} dashboard, including its schedule and vial history? This can't be undone (export a backup first if unsure).`)) return;
+            store.peptides = store.peptides.filter(pep => pep.id !== appState.id);
+            switchPeptide(store.peptides[0].id);
+            saveState();
+        }
+
+        // ---------- New peptide form ----------
+        window.showNewPeptideForm = function() {
+            showingNewForm = true;
+            const ref = appState;
+            const set = (id, v) => { document.getElementById(id).value = v; };
+            ['npName', 'npMg', 'npVials', 'npBacVials', 'npCartCount', 'npDose', 'npVialMg', 'npVialBac'].forEach(id => set(id, ''));
+            set('npBacMl', ref.agent.ml || 30);
+            set('npCartSize', ref.hardware.cartridgeSize || 3);
+            set('npPenUnits', ref.settings.penMaxUnits || 60);
+            set('npSterility', ref.settings.sterilityDays || 30);
+            set('npStart', todayStr());
+            set('npWeeks', 12);
+            set('npVialDate', todayStr());
+            document.getElementById('npHasVial').checked = false;
+            document.getElementById('npVialFields').classList.add('hidden');
+            renderDayChips('npDays', [], 'updateNewPeptidePreview()');
+            ['npStart', 'npWeeks', 'npDose'].forEach(id => { document.getElementById(id).oninput = updateNewPeptidePreview; });
+            updateNewPeptidePreview();
+            document.getElementById('resultsPanel').classList.add('hidden');
+            renderUI();
+        }
+
+        window.updateNewPeptidePreview = function() {
+            const start = document.getElementById('npStart').value;
+            const weeks = parseInt(document.getElementById('npWeeks').value, 10);
+            const days = selectedDays('npDays');
+            document.getElementById('npPreview').innerHTML = start && weeks > 0 && days.length ? describeDates(protocolDates(start, days, weeks)) : 'Pick a start date, number of weeks and at least one day.';
+        }
+
+        window.createPeptide = function() {
+            const val = id => document.getElementById(id).value;
+            const num = id => parseFloat(val(id));
+            const name = val('npName').trim();
+            const days = selectedDays('npDays');
+            const weeks = parseInt(val('npWeeks'), 10);
+            const hasVial = document.getElementById('npHasVial').checked;
+            const problems = [];
+            if (!name) problems.push('a name');
+            if (!(num('npMg') > 0)) problems.push('mg per vial');
+            if (!(num('npDose') > 0)) problems.push('a dose');
+            if (!val('npStart')) problems.push('a start date');
+            if (!(weeks > 0)) problems.push('number of weeks');
+            if (!days.length) problems.push('at least one day of the week');
+            if (hasVial && !(num('npVialMg') > 0 && num('npVialBac') > 0 && val('npVialDate'))) problems.push('the mixed vial details');
+            if (problems.length) { alert(`Please enter ${problems.join(', ')}.`); return; }
+
+            const dose = num('npDose');
+            const pep = {
+                id: newId(),
+                name,
+                medication: { mg: num('npMg'), vials: num('npVials') || 0 },
+                agent: { ml: num('npBacMl') || 30, vials: num('npBacVials') || 0 },
+                hardware: { cartridgeSize: num('npCartSize') || 3, cartridgeCount: num('npCartCount') || 0 },
+                settings: { penMaxUnits: num('npPenUnits') || 60, sterilityDays: num('npSterility') || 30, poolLeftovers: true, bacOverride: '' },
+                activeVial: hasVial
+                    ? { active: true, dateMixed: val('npVialDate'), mgTotal: num('npVialMg'), bacMl: num('npVialBac') }
+                    : { active: false, dateMixed: val('npStart'), mgTotal: num('npMg'), bacMl: num('npCartSize') || 3 },
+                vialArchive: [],
+                protocol: { days, dose },
+                schedule: protocolDates(val('npStart'), days, weeks).map(date => ({ id: newId(), date, dose, taken: false, site: '' }))
+            };
+            store.peptides.push(pep);
+            switchPeptide(pep.id);
+            saveState();
+        }
+
+        // ---------- Dose builder ----------
+        window.openDoseBuilder = function() {
+            const schedule = appState.schedule;
+            const last = schedule[schedule.length - 1];
+            const lastTaken = [...schedule].reverse().find(w => w.taken);
+            const days = appState.protocol.days.length ? appState.protocol.days : (last ? [weekdayOf(last.date)] : []);
+            document.getElementById('builderStart').value = lastTaken ? addDays(lastTaken.date, 1) : (last ? last.date : todayStr());
+            document.getElementById('builderDose').value = appState.protocol.dose || (last ? last.dose : '');
+            document.getElementById('builderWeeks').value = 12;
+            document.getElementById('builderReplace').checked = true;
+            renderDayChips('builderDays', days, 'updateBuilderPreview()');
+            document.getElementById('doseBuilder').classList.remove('hidden');
+            updateBuilderPreview();
+        }
+
+        function readBuilder() {
+            return {
+                start: document.getElementById('builderStart').value,
+                dose: parseFloat(document.getElementById('builderDose').value),
+                weeks: parseInt(document.getElementById('builderWeeks').value, 10),
+                days: selectedDays('builderDays'),
+                replace: document.getElementById('builderReplace').checked
+            };
+        }
+
+        window.updateBuilderPreview = function() {
+            const { start, weeks, days, replace } = readBuilder();
+            const el = document.getElementById('builderPreview');
+            if (!start || !(weeks > 0) || !days.length) { el.innerHTML = 'Pick a start date, number of weeks and at least one day.'; return; }
+            const replaced = replace ? appState.schedule.filter(w => !w.taken && w.date >= start).length : 0;
+            el.innerHTML = `Adds ${describeDates(protocolDates(start, days, weeks))}` + (replaced ? `<br>Removes ${replaced} untaken dose${replaced === 1 ? '' : 's'} from ${start} on.` : '');
+        }
+
+        window.applyDoseBuilder = function() {
+            const { start, dose, weeks, days, replace } = readBuilder();
+            if (!start || !(dose > 0) || !(weeks > 0) || !days.length) { alert('Please enter a start date, dose, number of weeks and at least one day.'); return; }
+            if (replace) appState.schedule = appState.schedule.filter(w => w.taken || w.date < start);
+            protocolDates(start, days, weeks).forEach(date => appState.schedule.push({ id: newId(), date, dose, taken: false, site: '' }));
+            sortSchedule(appState.schedule);
+            appState.protocol = { days, dose };
+            document.getElementById('doseBuilder').classList.add('hidden');
+            renderUI();
             saveState();
         }
 
@@ -1106,7 +1505,7 @@
                 logContainer.innerHTML += `
                     <div class="p-4 rounded-xl border flex flex-col sm:flex-row gap-4 relative mb-3 ${cardBg}">
                         <div class="shrink-0 w-24">
-                            <div class="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-0.5">Week ${idx + 1}</div>
+                            <div class="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-0.5">Dose ${idx + 1}</div>
                             <div class="font-bold ${week.isTaken ? 'text-slate-500' : 'text-slate-800'}">${week.date}</div>
                             <div class="text-sm font-black mt-1 inline-block px-2 py-0.5 rounded border ${week.isTaken ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-blue-600 bg-blue-50 border-blue-100'}">${week.targetDose} mg</div>
                         </div>
