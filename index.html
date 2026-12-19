@@ -393,6 +393,14 @@
 
                         <div class="flex items-center justify-between bg-slate-50 p-3 rounded-lg border border-slate-100">
                             <div>
+                                <div class="text-sm font-semibold text-slate-700">Min Units per Dose</div>
+                                <div class="text-xs text-slate-500">Smallest amount you want to dial</div>
+                            </div>
+                            <input type="number" min="0" step="1" id="setMinUnits" placeholder="None" class="w-20 p-2 border border-slate-300 rounded-lg bg-white text-sm text-center font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500" onchange="updateState('settings', 'minUnits', this.value)">
+                        </div>
+
+                        <div class="flex items-center justify-between bg-slate-50 p-3 rounded-lg border border-slate-100">
+                            <div>
                                 <div class="text-sm font-semibold text-slate-700">Allow Pooling Leftovers</div>
                                 <div class="text-xs text-slate-500">Combine old cartridge remnants</div>
                             </div>
@@ -821,6 +829,7 @@
             
             if (isNaN(parsedVal) && typeof value !== 'boolean' && typeof value !== 'string' && value !== '') return;
             if (field === 'dateMixed') parsedVal = value;
+            if (field === 'minUnits' && value === '') parsedVal = '';
 
             if (category === 'medication' || category === 'agent' || category === 'hardware' || category === 'settings' || category === 'activeVial') {
                 window.appState[category][field] = parsedVal;
@@ -977,6 +986,7 @@
             document.getElementById('setPooling').checked = appState.settings.poolLeftovers;
             document.getElementById('setTrackWeight').checked = appState.settings.trackWeight;
             document.getElementById('setUnit').value = doseUnit();
+            document.getElementById('setMinUnits').value = isNumberSet(appState.settings.minUnits) ? appState.settings.minUnits : '';
             document.querySelectorAll('[data-unit]').forEach(el => { el.textContent = doseUnit(); });
             renderLots();
             document.getElementById('setBacOverride').value = appState.settings.bacOverride || '';
@@ -1432,7 +1442,9 @@
             // 1. Determine Future Reconstitution Ratio (per vial size; vial sizes are used in order)
             const override = parseFloat(appState.settings.bacOverride);
             const isOverride = !isNaN(override) && override > 0;
-            const maxFutureDose = Math.max(...appState.schedule.filter(s => !s.taken).map(s => s.dose), 0.1);
+            const futureDoses = appState.schedule.filter(s => !s.taken && s.dose > 0).map(s => s.dose);
+            const maxFutureDose = Math.max(...futureDoses, 0.1);
+            const minFutureDose = futureDoses.length ? Math.min(...futureDoses) : maxFutureDose;
 
             const lotPlans = lots.map(lot => {
                 let bacMl = override;
@@ -1449,6 +1461,8 @@
             const futureBacMl = nextPlan.bacMl;
             const futureConcentration = nextPlan.concentration;
             const maxDoseUnits = Math.max(...lotPlans.map(l => Math.round(mgToUnits(maxFutureDose, l.concentration))));
+            // Smallest full injection still to come, measured against the vial it will actually come from
+            let minDoseUnits = Infinity;
             
             const log = [];
             const weeks = [];
@@ -1541,6 +1555,7 @@
                         const volumeMl = doseRemaining / sim.activeMedVial.concentration;
                         const units = Math.round(volumeMl * 100);
                         weekLog.unitsDialed.push(units);
+                        if (!week.taken && doseRemaining === week.dose) minDoseUnits = Math.min(minDoseUnits, volumeMl * 100);
                         
                         let siteText = week.site ? ` into ${week.site}` : '';
                         let prefix = week.taken ? `✅ (Taken) Injected` : `Injected`;
@@ -1598,12 +1613,12 @@
             }
             snapshotActive();
 
-            return { log, weeks, sim, futureBacMl, isOverride, futureConcentration, lotPlans, maxFutureDose, maxDoseUnits, outOfStock, runOutDate, activeAfterTaken };
+            return { log, weeks, sim, futureBacMl, isOverride, futureConcentration, lotPlans, maxFutureDose, maxDoseUnits, minFutureDose, minDoseUnits, outOfStock, runOutDate, activeAfterTaken };
         }
 
         window.runCalculations = function() {
             if (appState.schedule.length === 0) return;
-            const { log, sim, isOverride, lotPlans, maxFutureDose, maxDoseUnits, outOfStock, runOutDate } = simulate();
+            const { log, sim, isOverride, lotPlans, maxFutureDose, maxDoseUnits, minFutureDose, minDoseUnits, outOfStock, runOutDate } = simulate();
             const unit = doseUnit();
             // Show every vial size still in stock (or the main one if none are)
             const plans = lotPlans.filter(l => l.vials > 0).length ? lotPlans.filter(l => l.vials > 0) : lotPlans.slice(0, 1);
@@ -1616,6 +1631,12 @@
             if (multi) reason += ' ' + plans.map(l => `${l.mg} ${unit} vials: ${l.bacMl} ml.`).join(' ');
             if (maxDoseUnits > appState.settings.penMaxUnits) {
                 reason += ` Largest dose (${maxFutureDose} ${unit}) is ${maxDoseUnits} units, above your ${appState.settings.penMaxUnits}-unit pen max, so split it into two injections.`;
+            }
+            const minUnits = parseFloat(appState.settings.minUnits);
+            if (minUnits > 0 && isFinite(minDoseUnits)) {
+                reason += minDoseUnits + 0.001 >= minUnits
+                    ? ` Smallest planned injection is ${fmtUnits(minDoseUnits)} units, at or above your ${minUnits}-unit minimum.`
+                    : ` Smallest planned injection is only ${fmtUnits(minDoseUnits)} units, below your ${minUnits}-unit minimum. ${isOverride ? 'Use more BAC water.' : `More BAC water would not fit the ${appState.hardware.cartridgeSize} ml cartridge or would push the largest dose past the pen max.`}`;
             }
             document.getElementById('resOptimalReason').innerText = reason;
             document.getElementById('resConcentration').innerText = plans.map(l => l.concentration.toFixed(1)).join(' → ') + ` ${unit}/ml`;
