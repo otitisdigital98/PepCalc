@@ -194,6 +194,51 @@
             </div>
         </div>
 
+        <!-- Dashboard (overview of all peptides) -->
+        <div id="overviewView" class="hidden space-y-6">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="ovKpis"></div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-800">Weight trend</h2>
+                            <p class="text-xs text-slate-500 mt-1">Weekly entries (lbs) with a straight-line trend through all of them, projected 6 months ahead</p>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs text-slate-500">
+                            <span class="font-semibold">Goal</span>
+                            <input type="number" step="0.1" min="0" id="goalWeight" placeholder="lbs" onchange="updateGoal('weight', this.value)" class="w-20 p-1.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500">
+                            <span>by</span>
+                            <input type="date" id="goalDate" onchange="updateGoal('date', this.value)" class="p-1.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    <div class="mt-3" id="ovWeight"></div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <h2 class="text-base font-bold text-slate-800">Next 7 days</h2>
+                    <p class="text-xs text-slate-500 mt-1">Upcoming doses across all peptides</p>
+                    <div class="mt-3" id="ovNext"></div>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-base font-bold text-slate-800">Dose plan by peptide</h2>
+                <p class="text-xs text-slate-500 mt-1">Dose per injection over time, one row per peptide (each row has its own scale and unit). Faded = planned, up to when the plan ends or the stock runs out.</p>
+                <div class="mt-3" id="ovDoses"></div>
+            </div>
+
+            <div>
+                <div class="text-xs font-extrabold tracking-widest uppercase text-slate-400 mb-3">Inventory</div>
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" id="ovInventory"></div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-base font-bold text-slate-800">Supply runway</h2>
+                <p class="text-xs text-slate-500 mt-1">How far each peptide's stock lasts from today at the planned doses. Tick = end of the planned schedule.</p>
+                <div class="mt-3" id="ovRunway"></div>
+            </div>
+        </div>
+
         <div id="dashboardView" class="space-y-6">
         <div id="countdownWidget" class="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl shadow-sm border border-blue-700 p-6 text-white flex flex-col sm:flex-row items-center justify-between gap-4 hidden">
             <div class="flex items-center gap-4">
@@ -600,9 +645,16 @@
 
         // The selected tab is a per-device preference, so it lives outside the synced data
         const TAB_KEY = 'peptideTrackerTab';
+        const OVERVIEW_TAB = '__dashboard';
+        // Dashboard chart constants (defined here because the first render happens at load)
+        const PEPTIDE_COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+        const WEIGHT_COLOR = '#6a4ce2';
+        const DAY_MS = 864e5;
+        const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         let currentId = null;
         try { currentId = localStorage.getItem(TAB_KEY); } catch (e) {}
         let showingNewForm = false;
+        let showingOverview = currentId === OVERVIEW_TAB;
 
         function currentPeptideId() {
             const ids = store.peptides.map(p => p.id);
@@ -803,6 +855,7 @@
         // Fill in fields added in later versions so older saved data keeps working
         function normalizeState(target = store) {
             target.version = 2;
+            if (!target.goal) target.goal = { weight: '', date: '' };
             target.peptides.forEach((pep, n) => {
                 if (!pep.id) pep.id = n === 0 ? 'r' : newId();
                 if (!pep.name) pep.name = n === 0 ? 'R' : `Peptide ${n + 1}`;
@@ -967,8 +1020,10 @@
             normalizeState();
             renderTabs();
             document.getElementById('newPeptideView').classList.toggle('hidden', !showingNewForm);
-            document.getElementById('dashboardView').classList.toggle('hidden', showingNewForm);
-            document.getElementById('calcBtn').classList.toggle('hidden', showingNewForm);
+            document.getElementById('overviewView').classList.toggle('hidden', !showingOverview);
+            document.getElementById('dashboardView').classList.toggle('hidden', showingNewForm || showingOverview);
+            document.getElementById('calcBtn').classList.toggle('hidden', showingNewForm || showingOverview);
+            if (showingOverview) renderOverview();
             document.getElementById('setName').value = appState.name;
             document.getElementById('deletePeptideBtn').classList.toggle('hidden', store.peptides.length < 2);
 
@@ -1173,6 +1228,337 @@
             document.querySelectorAll('[data-npunit]').forEach(el => { el.textContent = unit; });
         }
 
+        // ---------- Dashboard (overview) ----------
+        function peptideColor(n) { return PEPTIDE_COLORS[n % PEPTIDE_COLORS.length]; }
+        function dayMs(dateStr) { return Date.parse(dateStr + 'T00:00:00Z'); }
+        function fmtDay(t, withYear) {
+            const d = new Date(t);
+            return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}${withYear ? ', ' + d.getUTCFullYear() : ''}`;
+        }
+        function fmtNum(v) { return String(Math.round(v * 100) / 100); }
+
+        // Run the simulation for another tab's peptide without switching tabs
+        function withPeptide(id, fn) {
+            const prev = currentId;
+            currentId = id;
+            try { return fn(); } finally { currentId = prev; }
+        }
+
+        // Builds an SVG string; `w` is the measured container width so text stays readable on phones
+        function svgOpen(w, h) { return `<svg width="100%" height="${h}" viewBox="0 0 ${w} ${h}" style="overflow:visible;font-family:inherit">`; }
+        function svgText(x, y, text, opts = {}) {
+            return `<text x="${x}" y="${y}" font-size="${opts.size || 11}" font-weight="${opts.weight || 400}" fill="${opts.fill || '#64748b'}" text-anchor="${opts.anchor || 'start'}">${escapeHtml(text)}</text>`;
+        }
+        function monthStarts(t0, t1) {
+            const out = [];
+            let d = new Date(t0);
+            d = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+            while (d <= t1) { out.push(d); const n = new Date(d); d = Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + 1, 1); }
+            return out;
+        }
+        function monthAxis(t0, t1, X, y, top, maxLabels) {
+            const ticks = monthStarts(t0, t1);
+            const every = Math.max(1, Math.ceil(ticks.length / maxLabels));
+            return ticks.map((t, i) => {
+                const m = new Date(t).getUTCMonth();
+                const grid = top !== null ? `<line x1="${X(t)}" x2="${X(t)}" y1="${top}" y2="${y - 14}" stroke="#eef2f6"/>` : '';
+                const label = i % every ? '' : svgText(X(t), y, m === 0 ? `${MONTHS[m]} '${String(new Date(t).getUTCFullYear()).slice(2)}` : MONTHS[m], { anchor: 'middle' });
+                return grid + label;
+            }).join('');
+        }
+        function todayMarker(x, y0, y1, label = true) {
+            return `<line x1="${x}" x2="${x}" y1="${y0}" y2="${y1}" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6 4"/>` + (label ? svgText(x + 5, y1 - 4, 'Today', { weight: 600 }) : '');
+        }
+
+        function weightEntries() {
+            const byDate = {};
+            store.peptides.forEach(pep => pep.schedule.forEach(w => {
+                if (isNumberSet(w.weight) && w.weight > 0) (byDate[w.date] = byDate[w.date] || []).push(w.weight);
+            }));
+            return Object.keys(byDate).sort().map(d => ({ t: dayMs(d), w: byDate[d].reduce((a, b) => a + b, 0) / byDate[d].length }));
+        }
+
+        function weightTrend(pts) {
+            if (pts.length < 2 || pts[0].t === pts[pts.length - 1].t) return null;
+            const n = pts.length, mx = pts.reduce((a, p) => a + p.t, 0) / n, my = pts.reduce((a, p) => a + p.w, 0) / n;
+            const slope = pts.reduce((a, p) => a + (p.t - mx) * (p.w - my), 0) / pts.reduce((a, p) => a + (p.t - mx) ** 2, 0);
+            return { at: t => my + slope * (t - mx), perWeek: slope * 7 * DAY_MS };
+        }
+
+        // Per-peptide plan: dose steps, stock curve and when the stock or plan ends
+        function peptidePlan(pep, n) {
+            return withPeptide(pep.id, () => {
+                const { weeks, outOfStock, runOutDate, activeAfterTaken } = simulate();
+                const lots = medicationLots();
+                const av = appState.activeVial;
+                const stockNow = lots.reduce((sum, l) => sum + l.mg * l.vials, 0) + (av.active ? (activeAfterTaken ? activeAfterTaken.mg : av.mgTotal) : 0);
+                const doses = appState.schedule.map((w, i) => ({ t: dayMs(w.date), dose: w.dose, taken: w.taken, stockAfter: weeks[i] ? weeks[i].stockAfter : undefined }));
+                const planEnd = doses.length ? Math.max(...doses.map(d => d.t)) : null;
+                const stockOut = outOfStock ? dayMs(runOutDate) : null;
+                const future = doses.filter(d => !d.taken && (stockOut === null || d.t < stockOut));
+                const leftAtEnd = !outOfStock && future.length ? future[future.length - 1].stockAfter : stockNow;
+                return { pep, color: peptideColor(n), unit: doseUnit(), doses, planEnd, stockOut, stockNow, leftAtEnd, future };
+            });
+        }
+
+        function renderOverview() {
+            const goal = store.goal || {};
+            document.getElementById('goalWeight').value = isNumberSet(goal.weight) ? goal.weight : '';
+            document.getElementById('goalDate').value = goal.date || '';
+            const today = dayMs(todayStr());
+            const plans = store.peptides.map((pep, n) => peptidePlan(pep, n)).filter(p => p.doses.length);
+            const pts = weightEntries();
+            const trend = weightTrend(pts);
+            renderOverviewKpis(today, plans, pts, trend, goal);
+            renderWeightChart(today, pts, trend, goal);
+            renderNextDoses(today, plans);
+            renderDoseLanes(today, plans);
+            renderInventoryCards(today, plans);
+            renderRunway(today, plans);
+        }
+
+        function kpiCard(label, value, sub, valueClass = '') {
+            return `<div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+                <div class="text-xs font-semibold text-slate-500">${label}</div>
+                <div class="text-2xl font-extrabold mt-1 ${valueClass}">${value}</div>
+                <div class="text-xs text-slate-500 mt-1">${sub}</div>
+            </div>`;
+        }
+
+        function renderOverviewKpis(today, plans, pts, trend, goal) {
+            const cards = [];
+            const last = pts[pts.length - 1];
+            cards.push(last
+                ? kpiCard('Current weight', `${fmtNum(last.w)} lb`, `${last.w - pts[0].w <= 0 ? '' : '+'}${fmtNum(last.w - pts[0].w)} lb since ${fmtDay(pts[0].t)}`)
+                : kpiCard('Current weight', '—', 'Enter weights on a peptide tab'));
+            const projT = today + 182 * DAY_MS;
+            cards.push(trend
+                ? kpiCard('Projected in 6 months', `~${Math.round(trend.at(projT))} lb`, `By ${fmtDay(projT)} at ${fmtNum(trend.perWeek)} lb/week`)
+                : kpiCard('Projected in 6 months', '—', 'Needs at least 2 weight entries'));
+            if (isNumberSet(goal.weight) && goal.date && last) {
+                const gt = dayMs(goal.date);
+                const weeksLeft = Math.max((gt - today) / (7 * DAY_MS), 0.1);
+                const needed = (goal.weight - last.w) / weeksLeft;
+                const projected = trend ? trend.at(gt) : null;
+                // Direction comes from where you started relative to the goal
+                const losing = pts[0].w >= goal.weight;
+                const reached = losing ? last.w <= goal.weight : last.w >= goal.weight;
+                const onTrack = projected !== null && (losing ? projected <= goal.weight : projected >= goal.weight);
+                const title = `Goal: ${fmtNum(goal.weight)} lb by ${fmtDay(gt, true)}`;
+                if (reached) cards.push(kpiCard(title, '<span class="text-emerald-600">✓ Reached</span>', `${fmtNum(Math.abs(last.w - goal.weight))} lb past your goal`));
+                else cards.push(kpiCard(title,
+                    onTrack ? '<span class="text-emerald-600">✓ On track</span>' : '<span class="text-amber-600">⚠ Behind</span>',
+                    `${projected !== null ? `Trend reaches ~${Math.round(projected)} lb by then · ` : ''}needs ${fmtNum(Math.abs(needed))} lb/week from now`));
+            } else {
+                cards.push(kpiCard('Goal weight', '—', 'Set a goal on the weight chart'));
+            }
+            const shortfalls = plans.filter(p => p.stockOut !== null).sort((a, b) => a.stockOut - b.stockOut);
+            cards.push(shortfalls.length
+                ? kpiCard('First peptide to run out', `<span class="text-red-600">⚠ ${fmtDay(shortfalls[0].stockOut)}</span>`, `${escapeHtml(shortfalls[0].pep.name)} runs out before its plan ends (${fmtDay(shortfalls[0].planEnd, true)})`)
+                : kpiCard('Peptide stock', '<span class="text-emerald-600">✓ Covered</span>', plans.length ? 'Every plan is covered by the stock on hand' : 'No doses scheduled yet'));
+            document.getElementById('ovKpis').innerHTML = cards.join('');
+        }
+
+        function renderWeightChart(today, pts, trend, goal) {
+            const box = document.getElementById('ovWeight');
+            if (!pts.length) { box.innerHTML = '<div class="text-sm text-slate-500 py-10 text-center">No weights yet. Turn on Track Weight in a peptide tab\'s settings and enter weights on its doses.</div>'; return; }
+            const W = Math.max(box.clientWidth, 300), H = 280, L = 40, R = W < 500 ? 70 : 96, T = 16, B = 26;
+            const hasGoal = isNumberSet(goal.weight) && goal.weight > 0;
+            const goalT = hasGoal && goal.date ? dayMs(goal.date) : null;
+            const t0 = pts[0].t - 7 * DAY_MS;
+            const tEnd = Math.max(today + 182 * DAY_MS, goalT ? goalT + 14 * DAY_MS : 0, pts[pts.length - 1].t + 14 * DAY_MS);
+            const values = pts.map(p => p.w).concat(trend ? [trend.at(tEnd), trend.at(pts[0].t)] : []).concat(hasGoal ? [goal.weight] : []);
+            const yMin = Math.floor((Math.min(...values) - 4) / 10) * 10, yMax = Math.ceil((Math.max(...values) + 4) / 10) * 10;
+            const X = t => L + (t - t0) / (tEnd - t0) * (W - L - R), Y = v => T + (yMax - v) / (yMax - yMin) * (H - T - B);
+            let svg = svgOpen(W, H);
+            const step = (yMax - yMin) / 10 > 3 ? 20 : 10;
+            for (let v = yMin; v <= yMax; v += step) svg += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eef2f6"/>` + svgText(L - 8, Y(v) + 4, v, { anchor: 'end' });
+            svg += monthAxis(t0, tEnd, X, H - 6, null, W < 500 ? 5 : 12);
+            if (hasGoal) {
+                // Reference line: goal weight across the plot, ending in its name and number
+                svg += `<line x1="${L}" x2="${W - R}" y1="${Y(goal.weight)}" y2="${Y(goal.weight)}" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+                svg += svgText(W - R + 8, Y(goal.weight) + 4, `Goal ${fmtNum(goal.weight)} lb`, { weight: 700, fill: '#334155' });
+                if (goalT) {
+                    svg += `<path d="M${X(goalT)},${Y(goal.weight) - 7} l7,7 l-7,7 l-7,-7z" fill="#ffffff" stroke="#334155" stroke-width="2"><title>Goal: ${fmtNum(goal.weight)} lb by ${fmtDay(goalT, true)}</title></path>`;
+                    svg += svgText(X(goalT), Y(goal.weight) + 24, `by ${fmtDay(goalT, true)}`, { anchor: 'middle', fill: '#334155' });
+                }
+            }
+            const last = pts[pts.length - 1];
+            if (trend) {
+                svg += `<line x1="${X(pts[0].t)}" y1="${Y(trend.at(pts[0].t))}" x2="${X(tEnd)}" y2="${Y(trend.at(tEnd))}" stroke="${WEIGHT_COLOR}" stroke-width="2" opacity="0.35"/>`;
+                const proj = trend.at(tEnd);
+                svg += `<circle cx="${X(tEnd)}" cy="${Y(proj)}" r="4" fill="#ffffff" stroke="${WEIGHT_COLOR}" stroke-width="2"><title>Trend: ~${Math.round(proj)} lb on ${fmtDay(tEnd, true)}</title></circle>`;
+                svg += svgText(X(tEnd) + 8, Y(proj) - 6, `~${Math.round(proj)} lb`, { weight: 700, fill: '#191919' });
+                svg += svgText(X(tEnd) + 8, Y(proj) + 8, fmtDay(tEnd));
+            }
+            svg += `<polyline points="${pts.map(p => `${X(p.t)},${Y(p.w)}`).join(' ')}" fill="none" stroke="${WEIGHT_COLOR}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+            svg += pts.map(p => `<circle cx="${X(p.t)}" cy="${Y(p.w)}" r="4" fill="${WEIGHT_COLOR}" stroke="#ffffff" stroke-width="2"><title>${fmtDay(p.t, true)}: ${fmtNum(p.w)} lb</title></circle>`).join('');
+            if (today >= t0 && today <= tEnd) svg += todayMarker(X(today), T, H - B);
+            svg += svgText(X(last.t) - 8, Y(last.w) + 20, `${fmtNum(last.w)} lb`, { weight: 700, fill: '#191919', anchor: 'end' });
+            box.innerHTML = svg + '</svg>';
+        }
+
+        function renderNextDoses(today, plans) {
+            const rows = [];
+            plans.forEach(p => p.doses.forEach(d => { if (!d.taken && d.t >= today && d.t < today + 7 * DAY_MS) rows.push({ ...d, p }); }));
+            rows.sort((a, b) => a.t - b.t);
+            const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            document.getElementById('ovNext').innerHTML = rows.length ? rows.map(r => `
+                <div class="flex items-center justify-between py-2 border-b border-slate-100 text-sm">
+                    <span class="text-slate-500 w-24">${dayNames[new Date(r.t).getUTCDay()]} ${fmtDay(r.t)}</span>
+                    <span class="flex-1 inline-flex items-center gap-2 font-semibold text-slate-700"><span class="inline-block w-2 h-2 rounded-full" style="background:${r.p.color}"></span>${escapeHtml(r.p.pep.name)}</span>
+                    <span class="font-bold text-slate-800">${fmtNum(r.dose)} ${r.p.unit}</span>
+                </div>`).join('') : '<div class="text-sm text-slate-500 py-6">No doses in the next 7 days.</div>';
+        }
+
+        function planEndOf(p) { return p.stockOut !== null ? p.stockOut : p.planEnd; }
+
+        function renderDoseLanes(today, plans) {
+            const box = document.getElementById('ovDoses');
+            if (!plans.length) { box.innerHTML = '<div class="text-sm text-slate-500 py-6">No doses scheduled yet.</div>'; return; }
+            const W = Math.max(box.clientWidth, 300), narrow = W < 600;
+            const L = narrow ? 56 : 90, R = narrow ? 84 : 140, T = 10, laneH = 90, gap = 10;
+            const H = T + plans.length * (laneH + gap) + 16;
+            const t0 = Math.min(...plans.map(p => p.doses[0].t)) - 7 * DAY_MS;
+            const t1 = Math.max(...plans.map(planEndOf)) + 7 * DAY_MS;
+            const X = t => L + (t - t0) / (t1 - t0) * (W - L - R);
+            const yb = T + plans.length * (laneH + gap) - gap;
+            let grid = monthAxis(t0, t1, X, yb + 14, T, narrow ? 5 : 16), marks = '', labels = '';
+            plans.forEach((p, i) => {
+                const y0 = T + i * (laneH + gap), y1 = y0 + laneH - 18;
+                const end = planEndOf(p);
+                const sched = p.doses.filter(d => d.t < end || (p.stockOut === null && d.t <= end));
+                if (!sched.length) return;
+                const maxD = Math.max(...sched.map(d => d.dose)) * 1.3 || 1;
+                const Y = v => y1 - (v / maxD) * (y1 - y0 - 4);
+                grid += `<line x1="${L}" x2="${W - R}" y1="${y1}" y2="${y1}" stroke="#e2e8f0"/>`;
+                labels += svgText(L - 10, y0 + laneH / 2 - 6, p.pep.name, { anchor: 'end', size: 14, weight: 800, fill: '#191919' });
+                labels += svgText(L - 10, y0 + laneH / 2 + 10, `${p.unit} / dose`, { anchor: 'end' });
+                const endX = X(end + (p.stockOut === null ? DAY_MS : 0));
+                // step outline: each dose holds until the next one
+                const pts = [];
+                sched.forEach((d, j) => {
+                    const next = j + 1 < sched.length ? sched[j + 1].t : end + (p.stockOut === null ? DAY_MS : 0);
+                    pts.push([X(d.t), Y(d.dose)], [X(next), Y(d.dose)]);
+                });
+                marks += `<path d="M${X(sched[0].t)},${y1} ${pts.map(q => `L${q[0]},${q[1]}`).join(' ')} L${endX},${y1}Z" fill="${p.color}" opacity="0.10"/>`;
+                const todayX = X(today);
+                const line = `M${pts.map(q => `${q[0]},${q[1]}`).join(' L')}`;
+                marks += `<clipPath id="past${i}"><rect x="0" y="${y0 - 10}" width="${Math.max(todayX, 0)}" height="${laneH + 10}"/></clipPath>`;
+                marks += `<clipPath id="fut${i}"><rect x="${todayX}" y="${y0 - 10}" width="${W}" height="${laneH + 10}"/></clipPath>`;
+                marks += `<path d="${line}" fill="none" stroke="${p.color}" stroke-width="2" opacity="0.45" clip-path="url(#fut${i})"/>`;
+                marks += `<path d="${line}" fill="none" stroke="${p.color}" stroke-width="2" clip-path="url(#past${i})"/>`;
+                sched.filter(d => d.taken).forEach(d => { marks += `<line x1="${X(d.t)}" x2="${X(d.t)}" y1="${y1}" y2="${y1 + 5}" stroke="${p.color}" stroke-width="1.5"/>`; });
+                let lastDose = null, lastX = -99;
+                sched.forEach(d => {
+                    if (d.dose !== lastDose) {
+                        const x = X(d.t);
+                        if (x - lastX > 24) { labels += `<text x="${x + 3}" y="${Y(d.dose) - 6}" font-size="11" font-weight="700" fill="#191919">${fmtNum(d.dose)}<title>${fmtNum(d.dose)} ${p.unit} from ${fmtDay(d.t, true)}</title></text>`; lastX = x; }
+                        lastDose = d.dose;
+                    }
+                });
+                const lastY = Y(sched[sched.length - 1].dose);
+                marks += `<circle cx="${endX}" cy="${lastY}" r="4" fill="${p.color}" stroke="#ffffff" stroke-width="2"/>`;
+                labels += svgText(endX + 8, lastY + 4, `${p.stockOut !== null ? (narrow ? 'Out' : 'Stock out') : (narrow ? 'Ends' : 'Plan ends')} ${fmtDay(end)}`, { weight: 700, fill: p.stockOut !== null ? '#b91c1c' : '#191919' });
+                labels += svgText(endX + 8, lastY + 18, String(new Date(end).getUTCFullYear()));
+            });
+            const todayLine = today >= t0 && today <= t1 ? todayMarker(X(today), T - 4, yb + 2) : '';
+            box.innerHTML = svgOpen(W, H) + grid + marks + todayLine + labels + '</svg>';
+        }
+
+        function renderInventoryCards(today, plans) {
+            const box = document.getElementById('ovInventory');
+            box.innerHTML = plans.map((p, i) => {
+                const end = planEndOf(p);
+                const status = p.stockOut !== null
+                    ? `<div class="text-xl font-extrabold text-red-600">⚠ ${fmtDay(p.stockOut, true)}</div><div class="text-[11px] text-slate-500">runs out (plan ends ${fmtDay(p.planEnd)})</div>`
+                    : `<div class="text-xl font-extrabold">${fmtNum(p.leftAtEnd)} ${p.unit}</div><div class="text-[11px] text-slate-500">left when the plan ends ${fmtDay(p.planEnd, true)}</div>`;
+                const lots = withPeptide(p.pep.id, () => medicationLots()).filter(l => l.vials > 0);
+                return `<div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                    <h2 class="text-base font-bold text-slate-800 inline-flex items-center gap-2"><span class="inline-block w-2.5 h-2.5 rounded-sm" style="background:${p.color}"></span>${escapeHtml(p.pep.name)} remaining</h2>
+                    <p class="text-xs text-slate-500 mt-1">${p.unit} on hand (unopened vials + mixed vial), forecast from the schedule</p>
+                    <div class="flex gap-6 mt-3">
+                        <div><div class="text-xl font-extrabold">${fmtNum(p.stockNow)} ${p.unit}</div><div class="text-[11px] text-slate-500">${lots.length ? lots.map(l => `${l.vials} × ${fmtNum(l.mg)} ${p.unit}`).join(' + ') + ' vials' : 'no unopened vials'}</div></div>
+                        <div>${status}</div>
+                    </div>
+                    <div class="mt-2" data-inv="${i}"></div>
+                </div>`;
+            }).join('');
+            plans.forEach((p, i) => {
+                const el = box.querySelector(`[data-inv="${i}"]`);
+                const W = Math.max(el.clientWidth, 260), H = 160, L = 40, R = 12, T = 10, B = 22;
+                const end = planEndOf(p);
+                const t0 = today, t1 = Math.max(end, today + 30 * DAY_MS) + 10 * DAY_MS;
+                const top = Math.max(p.stockNow, 1);
+                const X = t => L + (t - t0) / (t1 - t0) * (W - L - R), Y = v => T + (1 - Math.max(v, 0) / top) * (H - T - B);
+                let svg = svgOpen(W, H);
+                [0, 0.5, 1].forEach(f => { svg += `<line x1="${L}" x2="${W - R}" y1="${Y(top * f)}" y2="${Y(top * f)}" stroke="#eef2f6"/>` + svgText(L - 6, Y(top * f) + 4, Math.round(top * f), { anchor: 'end', size: 10 }); });
+                svg += monthAxis(t0, t1, X, H - 4, null, W < 340 ? 4 : 6);
+                const steps = [[t0, p.stockNow]];
+                let level = p.stockNow;
+                p.future.forEach(d => { if (d.t < t0 || d.stockAfter === undefined) return; steps.push([d.t, level]); level = d.stockAfter; steps.push([d.t, level]); });
+                const endT = p.stockOut !== null ? p.stockOut : end;
+                steps.push([Math.max(endT, t0), level]);
+                svg += `<path d="M${X(t0)},${Y(0)} ${steps.map(s => `L${X(s[0])},${Y(s[1])}`).join(' ')} L${X(steps[steps.length - 1][0])},${Y(0)}Z" fill="${p.color}" opacity="0.10"/>`;
+                svg += `<polyline points="${steps.map(s => `${X(s[0])},${Y(s[1])}`).join(' ')}" fill="none" stroke="${p.color}" stroke-width="2" stroke-linejoin="round"/>`;
+                // mark where each later vial size starts being used
+                withPeptide(p.pep.id, () => {
+                    const lots = medicationLots();
+                    if (lots.length < 2) return;
+                    let threshold = lots.slice(1).reduce((s, l) => s + l.mg * l.vials, 0);
+                    const switchStep = steps.find(s => s[1] <= threshold + 1e-9 && s[0] > t0);
+                    if (switchStep && threshold > 0) {
+                        svg += `<line x1="${X(switchStep[0])}" x2="${X(switchStep[0])}" y1="${T}" y2="${H - B}" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+                        svg += svgText(X(switchStep[0]) + 4, T + 10, `${fmtNum(lots[1].mg)} ${p.unit} vials start`, { size: 10 });
+                    }
+                });
+                const lastStep = steps[steps.length - 1];
+                svg += `<circle cx="${X(lastStep[0])}" cy="${Y(lastStep[1])}" r="4" fill="${p.color}" stroke="#ffffff" stroke-width="2"><title>${fmtNum(lastStep[1])} ${p.unit} left on ${fmtDay(lastStep[0], true)}</title></circle>`;
+                el.innerHTML = svg + '</svg>';
+            });
+        }
+
+        function renderRunway(today, plans) {
+            const box = document.getElementById('ovRunway');
+            if (!plans.length) { box.innerHTML = ''; return; }
+            const W = Math.max(box.clientWidth, 300), narrow = W < 600;
+            const L = narrow ? 56 : 130, R = narrow ? 96 : 230, T = 24, rowH = 36;
+            const H = T + plans.length * rowH + 6;
+            const t1 = Math.max(...plans.map(p => p.planEnd)) + 10 * DAY_MS;
+            const t0 = today;
+            const X = t => L + (Math.min(Math.max(t, t0), t1) - t0) / (t1 - t0) * (W - L - R);
+            let svg = svgOpen(W, H) + monthAxis(t0, t1, X, T - 10, null, narrow ? 4 : 12).replace(/<line[^>]*>/g, '');
+            monthStarts(t0, t1).forEach(t => { svg += `<line x1="${X(t)}" x2="${X(t)}" y1="${T - 4}" y2="${H}" stroke="#eef2f6"/>`; });
+            plans.forEach((p, i) => {
+                const y = T + i * rowH + 8, h = 18;
+                const end = Math.max(planEndOf(p), t0);
+                const x0 = X(t0), x1 = Math.max(X(end), x0 + 6);
+                svg += svgText(L - 12, y + 13, p.pep.name, { anchor: 'end', size: 13, weight: 700, fill: '#191919' });
+                svg += `<path d="M${x0},${y} H${x1 - 4} Q${x1},${y} ${x1},${y + 4} V${y + h - 4} Q${x1},${y + h} ${x1 - 4},${y + h} H${x0}Z" fill="${p.color}"/>`;
+                const px = X(p.planEnd);
+                svg += `<line x1="${px}" x2="${px}" y1="${y - 4}" y2="${y + h + 4}" stroke="#191919" stroke-width="2"/>`;
+                const label = p.stockOut !== null
+                    ? (narrow ? `⚠ Out ${fmtDay(p.stockOut)}` : `⚠ Runs out ${fmtDay(p.stockOut, true)}`)
+                    : (narrow ? `✓ To ${fmtDay(p.planEnd)}` : `Covers plan to ${fmtDay(p.planEnd, true)} · ${fmtNum(p.leftAtEnd)} ${p.unit} left`);
+                svg += svgText(Math.max(x1, px) + 8, y + 13, label, { size: 12, weight: 700, fill: p.stockOut !== null ? '#b91c1c' : '#191919' });
+            });
+            svg += todayMarker(X(today), T - 4, H, false);
+            box.innerHTML = svg + '</svg>';
+        }
+
+        window.updateGoal = function(field, value) {
+            if (!store.goal) store.goal = { weight: '', date: '' };
+            store.goal[field] = field === 'weight' ? (value === '' ? '' : parseFloat(value)) : value;
+            renderOverview();
+            saveState();
+        }
+
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => { if (showingOverview) renderOverview(); }, 200);
+        });
+
         function newId() { return Math.random().toString(36).substr(2, 9); }
 
         function escapeHtml(text) {
@@ -1229,17 +1615,27 @@
         function renderTabs() {
             const activeId = currentPeptideId();
             const base = 'px-4 py-2 rounded-xl border text-sm font-bold whitespace-nowrap transition';
-            document.getElementById('peptideTabs').innerHTML = store.peptides.map(pep => {
-                const active = !showingNewForm && pep.id === activeId;
-                return `<button onclick="switchPeptide('${pep.id}')" class="${base} ${active ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-white border-slate-200 text-slate-600 hover:border-blue-300'}">${escapeHtml(pep.name)}</button>`;
+            const overviewBtn = `<button onclick="showOverview()" class="${base} ${showingOverview ? 'bg-slate-800 border-slate-800 text-white shadow-sm' : 'bg-white border-slate-200 text-slate-600 hover:border-slate-400'}"><i class="fa-solid fa-chart-line mr-1"></i> Dashboard</button>`;
+            document.getElementById('peptideTabs').innerHTML = overviewBtn + store.peptides.map((pep, n) => {
+                const active = !showingNewForm && !showingOverview && pep.id === activeId;
+                return `<button onclick="switchPeptide('${pep.id}')" class="${base} inline-flex items-center gap-2 ${active ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-white border-slate-200 text-slate-600 hover:border-blue-300'}"><span class="inline-block w-2.5 h-2.5 rounded-sm" style="background:${peptideColor(n)}"></span>${escapeHtml(pep.name)}</button>`;
             }).join('') + `<button onclick="showNewPeptideForm()" class="${base} ${showingNewForm ? 'bg-blue-600 border-blue-600 text-white shadow-sm' : 'bg-white border-dashed border-blue-300 text-blue-600 hover:bg-blue-50'}"><i class="fa-solid fa-plus mr-1"></i> Add Peptide</button>`;
         }
 
         window.currentPeptideId = currentPeptideId;
 
+        window.showOverview = function() {
+            showingOverview = true;
+            showingNewForm = false;
+            try { localStorage.setItem(TAB_KEY, OVERVIEW_TAB); } catch (e) {}
+            document.getElementById('resultsPanel').classList.add('hidden');
+            renderUI();
+        }
+
         window.switchPeptide = function(id) {
             currentId = id;
             showingNewForm = false;
+            showingOverview = false;
             try { localStorage.setItem(TAB_KEY, id); } catch (e) {}
             document.getElementById('resultsPanel').classList.add('hidden');
             document.getElementById('doseBuilder').classList.add('hidden');
@@ -1265,6 +1661,7 @@
         // ---------- New peptide form ----------
         window.showNewPeptideForm = function() {
             showingNewForm = true;
+            showingOverview = false;
             const ref = appState;
             const set = (id, v) => { document.getElementById(id).value = v; };
             ['npName', 'npMg', 'npVials', 'npMg2', 'npVials2', 'npCount', 'npBacVials', 'npCartCount', 'npDose', 'npVialMg', 'npVialBac'].forEach(id => set(id, ''));
@@ -1608,6 +2005,9 @@
                     }
                 }
                 
+                if (!outOfStock) {
+                    info.stockAfter = sim.lotsLeft.reduce((sum, n, k) => sum + n * lotPlans[k].mg, 0) + (sim.activeMedVial ? sim.activeMedVial.mgRemaining : 0);
+                }
                 log.push(weekLog);
                 if (outOfStock) break;
             }
