@@ -71,18 +71,36 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
                     <div class="text-sm font-bold text-slate-700 border-b border-slate-200 pb-2">Peptide & Stock on Hand</div>
-                    <div>
-                        <label class="block text-xs font-medium text-slate-500 mb-1">Name (tab label)</label>
-                        <input type="text" id="npName" maxlength="24" placeholder="e.g. BPC" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="col-span-2">
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Name (tab label)</label>
+                            <input type="text" id="npName" maxlength="24" placeholder="e.g. BPC" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Dose Unit</label>
+                            <select id="npUnit" onchange="updateNewPeptideUnit()" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                                <option value="mg">mg</option>
+                                <option value="mcg">mcg</option>
+                                <option value="IU">IU</option>
+                            </select>
+                        </div>
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-medium text-slate-500 mb-1">mg per Vial</label>
+                            <label class="block text-xs font-medium text-slate-500 mb-1"><span data-npunit>mg</span> per Vial</label>
                             <input type="number" step="0.1" min="0" id="npMg" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-slate-500 mb-1">Vials on Hand</label>
                             <input type="number" min="0" id="npVials" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Then: <span data-npunit>mg</span> per Vial <span class="text-slate-400">(optional)</span></label>
+                            <input type="number" step="0.1" min="0" id="npMg2" placeholder="Next vial size" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Vials on Hand</label>
+                            <input type="number" min="0" id="npVials2" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-slate-500 mb-1">BAC ml per Bottle</label>
@@ -114,9 +132,9 @@
                 <div class="space-y-5">
                     <div class="bg-blue-50 p-4 rounded-xl border border-blue-100 space-y-3">
                         <div class="text-sm font-bold text-blue-900 border-b border-blue-100 pb-2">Protocol</div>
-                        <div class="grid grid-cols-3 gap-3">
+                        <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-xs font-medium text-slate-500 mb-1">Dose (mg)</label>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Dose (<span data-npunit>mg</span>)</label>
                                 <input type="number" step="0.05" min="0" id="npDose" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
                             </div>
                             <div>
@@ -127,9 +145,16 @@
                                 <label class="block text-xs font-medium text-slate-500 mb-1">Weeks</label>
                                 <input type="number" min="1" id="npWeeks" value="12" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
                             </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">or Number of Doses</label>
+                                <input type="number" min="1" id="npCount" placeholder="Uses weeks if blank" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                            </div>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-500 mb-1">Days of the Week</label>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-medium text-slate-500">Days of the Week</label>
+                                <button type="button" onclick="selectAllDays('npDays')" class="text-xs font-semibold text-blue-600 hover:text-blue-800">Every day</button>
+                            </div>
                             <div class="flex flex-wrap gap-1.5" id="npDays"></div>
                         </div>
                         <div class="text-xs text-blue-800" id="npPreview"></div>
@@ -149,7 +174,7 @@
                                 <input type="date" id="npVialDate" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
                             </div>
                             <div>
-                                <label class="block text-xs font-medium text-slate-500 mb-1">mg in Vial</label>
+                                <label class="block text-xs font-medium text-slate-500 mb-1"><span data-npunit>mg</span> in Vial</label>
                                 <input type="number" step="0.1" min="0" id="npVialMg" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
                             </div>
                             <div>
@@ -209,7 +234,7 @@
                             <div class="text-sm font-bold text-slate-700 mb-3 border-b border-slate-200 pb-2">Medication (Peptide)</div>
                             <div class="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label class="block text-xs font-medium text-slate-500 mb-1">Total mg per Vial</label>
+                                    <label class="block text-xs font-medium text-slate-500 mb-1">Total <span data-unit>mg</span> per Vial</label>
                                     <input type="number" id="medMg" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition" onchange="updateState('medication', 'mg', this.value)">
                                 </div>
                                 <div>
@@ -217,6 +242,10 @@
                                     <input type="number" id="medVials" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition" onchange="updateState('medication', 'vials', this.value)">
                                 </div>
                             </div>
+                            <div id="nextLots" class="space-y-2"></div>
+                            <button onclick="addLot()" class="mt-3 text-xs font-semibold text-indigo-600 hover:text-indigo-800">
+                                <i class="fa-solid fa-plus mr-1"></i> Add another vial size (used after these run out)
+                            </button>
                         </div>
 
                         <!-- BAC Water -->
@@ -282,7 +311,7 @@
                                 <input type="date" id="avDate" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition" onchange="updateState('activeVial', 'dateMixed', this.value)">
                             </div>
                             <div>
-                                <label class="block text-xs font-medium text-slate-500 mb-1">Starting Med (mg)</label>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Starting Med (<span data-unit>mg</span>)</label>
                                 <input type="number" step="0.1" id="avMg" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition" onchange="updateState('activeVial', 'mgTotal', this.value)">
                             </div>
                             <div>
@@ -321,6 +350,18 @@
                             <input type="text" id="setName" maxlength="24" class="w-32 p-2 border border-slate-300 rounded-lg bg-white text-sm text-center font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500" onchange="renamePeptide(this.value)">
                         </div>
 
+                        <div class="flex items-center justify-between gap-3 bg-slate-50 p-3 rounded-lg border border-slate-100">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-700">Dose Unit</div>
+                                <div class="text-xs text-slate-500">mg, mcg or IU (e.g. HGH)</div>
+                            </div>
+                            <select id="setUnit" onchange="setDoseUnit(this.value)" class="w-24 p-2 border border-slate-300 rounded-lg bg-white text-sm text-center font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="mg">mg</option>
+                                <option value="mcg">mcg</option>
+                                <option value="IU">IU</option>
+                            </select>
+                        </div>
+
                         <!-- Reconstitution Override -->
                         <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
                             <label class="block text-sm font-bold text-blue-900 mb-1">Reconstitution Override (ml)</label>
@@ -348,6 +389,14 @@
                                 <div class="text-xs text-slate-500">Maximum dose volume capability</div>
                             </div>
                             <input type="number" id="setPenUnits" class="w-20 p-2 border border-slate-300 rounded-lg bg-white text-sm text-center font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500" onchange="updateState('settings', 'penMaxUnits', this.value)">
+                        </div>
+
+                        <div class="flex items-center justify-between bg-slate-50 p-3 rounded-lg border border-slate-100">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-700">Min Units per Dose</div>
+                                <div class="text-xs text-slate-500">Smallest amount you want to dial</div>
+                            </div>
+                            <input type="number" min="0" step="1" id="setMinUnits" placeholder="None" class="w-20 p-2 border border-slate-300 rounded-lg bg-white text-sm text-center font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500" onchange="updateState('settings', 'minUnits', this.value)">
                         </div>
 
                         <div class="flex items-center justify-between bg-slate-50 p-3 rounded-lg border border-slate-100">
@@ -464,23 +513,30 @@
                     </div>
 
                     <div id="doseBuilder" class="hidden mb-5 bg-blue-50 border border-blue-100 rounded-xl p-4 space-y-3">
-                        <div class="text-sm font-bold text-blue-900">Add doses on a weekly protocol</div>
-                        <div class="grid grid-cols-3 gap-3">
+                        <div class="text-sm font-bold text-blue-900">Add doses on a protocol</div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                             <div>
                                 <label class="block text-xs font-medium text-slate-500 mb-1">Start Date</label>
                                 <input type="date" id="builderStart" oninput="updateBuilderPreview()" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
                             </div>
                             <div>
-                                <label class="block text-xs font-medium text-slate-500 mb-1">Dose (mg)</label>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">Dose (<span data-unit>mg</span>)</label>
                                 <input type="number" step="0.05" min="0" id="builderDose" oninput="updateBuilderPreview()" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
                             </div>
                             <div>
                                 <label class="block text-xs font-medium text-slate-500 mb-1">Weeks</label>
                                 <input type="number" min="1" id="builderWeeks" oninput="updateBuilderPreview()" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
                             </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-500 mb-1">or Number of Doses</label>
+                                <input type="number" min="1" id="builderCount" placeholder="Uses weeks if blank" oninput="updateBuilderPreview()" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none transition">
+                            </div>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-slate-500 mb-1">Days of the Week</label>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-medium text-slate-500">Days of the Week</label>
+                                <button type="button" onclick="selectAllDays('builderDays')" class="text-xs font-semibold text-blue-600 hover:text-blue-800">Every day</button>
+                            </div>
                             <div class="flex flex-wrap gap-1.5" id="builderDays"></div>
                         </div>
                         <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
@@ -754,6 +810,8 @@
                 if (!pep.protocol || !Array.isArray(pep.protocol.days)) pep.protocol = { days: [], dose: '' };
                 // Body weight is tracked on the first tab only unless turned on for another peptide
                 if (typeof pep.settings.trackWeight !== 'boolean') pep.settings.trackWeight = n === 0;
+                if (!pep.settings.doseUnit) pep.settings.doseUnit = 'mg';
+                if (!Array.isArray(pep.medication.nextLots)) pep.medication.nextLots = [];
                 // Old "units left before this dose" entries become "units left after the previous injection"
                 pep.schedule.forEach((week, i) => {
                     if (isNumberSet(week.cartridgeLeft)) {
@@ -771,6 +829,7 @@
             
             if (isNaN(parsedVal) && typeof value !== 'boolean' && typeof value !== 'string' && value !== '') return;
             if (field === 'dateMixed') parsedVal = value;
+            if (field === 'minUnits' && value === '') parsedVal = '';
 
             if (category === 'medication' || category === 'agent' || category === 'hardware' || category === 'settings' || category === 'activeVial') {
                 window.appState[category][field] = parsedVal;
@@ -801,11 +860,11 @@
             }
             const concentration = av.mgTotal / av.bacMl;
             document.getElementById('avTotalUnits').innerText = `${fmtUnits(av.bacMl * 100)} u`;
-            document.getElementById('avConcentration').innerText = `${av.mgTotal} mg in ${av.bacMl} ml · ${concentration.toFixed(2)} mg/ml`;
+            document.getElementById('avConcentration').innerText = `${av.mgTotal} ${doseUnit()} in ${av.bacMl} ml · ${concentration.toFixed(2)} ${doseUnit()}/ml`;
 
             const { activeAfterTaken } = simulate();
             const mg = activeAfterTaken ? activeAfterTaken.mg : av.mgTotal;
-            document.getElementById('computedRemaining').innerText = `${mg.toFixed(2)} mg`;
+            document.getElementById('computedRemaining').innerText = `${mg.toFixed(2)} ${doseUnit()}`;
             document.getElementById('computedRemainingUnits').innerText = `${fmtUnits(mgToUnits(mg, concentration))} u left`;
         }
 
@@ -816,7 +875,7 @@
             section.classList.toggle('hidden', archive.length === 0);
             list.innerHTML = archive.map((v, i) => {
                 const isLast = i === archive.length - 1;
-                const details = [`${v.mgTotal} mg in ${v.bacMl} ml`, `${fmtUnits(v.totalUnits)} u total`];
+                const details = [`${v.mgTotal} ${doseUnit()} in ${v.bacMl} ml`, `${fmtUnits(v.totalUnits)} u total`];
                 if (isNumberSet(v.unitsLeft)) details.push(`${fmtUnits(v.unitsLeft)} u left`);
                 if (v.wasteUnits > 0.05) details.push(`${fmtUnits(v.wasteUnits)} u waste`);
                 return `<div class="flex items-start justify-between gap-2 bg-slate-50 border border-slate-100 rounded-lg px-3 py-2 text-xs text-slate-400">
@@ -836,7 +895,8 @@
             const av = appState.activeVial;
             if (!confirm(`Discard the vial mixed on ${av.dateMixed}? It will move to Past Vials and a new active vial will be started.`)) return;
 
-            const { activeAfterTaken, futureBacMl } = simulate();
+            const { activeAfterTaken, lotPlans } = simulate();
+            const nextPlan = lotPlans.find(l => l.vials > 0) || lotPlans[0];
             const concentration = av.mgTotal / av.bacMl;
             const archivedIds = archivedWeekIds();
             appState.vialArchive.push({
@@ -851,7 +911,7 @@
                 // Taken doses that came out of this vial, so the next vial doesn't count them again
                 weekIds: appState.schedule.filter(w => w.taken && !archivedIds.has(w.id) && w.date >= av.dateMixed).map(w => w.id)
             });
-            appState.activeVial = { active: true, dateMixed: todayStr(), mgTotal: appState.medication.mg, bacMl: futureBacMl };
+            appState.activeVial = { active: true, dateMixed: todayStr(), mgTotal: nextPlan.mg, bacMl: nextPlan.bacMl };
             renderUI();
             saveState();
         }
@@ -889,7 +949,7 @@
 
             const statusEl = document.getElementById('cdStatus');
             document.getElementById('cdDate').innerText = nextDose.date;
-            document.getElementById('cdDose').innerText = nextDose.dose.toFixed(1);
+            document.getElementById('cdDose').innerText = `${nextDose.dose} ${doseUnit()}`;
 
             if (diffDays === 0) {
                 statusEl.innerText = "Due Today!";
@@ -925,6 +985,10 @@
             document.getElementById('setSterility').value = appState.settings.sterilityDays;
             document.getElementById('setPooling').checked = appState.settings.poolLeftovers;
             document.getElementById('setTrackWeight').checked = appState.settings.trackWeight;
+            document.getElementById('setUnit').value = doseUnit();
+            document.getElementById('setMinUnits').value = isNumberSet(appState.settings.minUnits) ? appState.settings.minUnits : '';
+            document.querySelectorAll('[data-unit]').forEach(el => { el.textContent = doseUnit(); });
+            renderLots();
             document.getElementById('setBacOverride').value = appState.settings.bacOverride || '';
 
             // Active Vial
@@ -974,7 +1038,7 @@
                         </div>
                         <div class="relative sm:col-span-3">
                             <input type="number" step="0.1" value="${week.dose}" ${isTaken ? 'disabled' : ''} onchange="updateSchedule(${index}, 'dose', this.value)" class="w-full p-2.5 pr-10 border border-slate-300 rounded-lg bg-transparent text-sm ${textClass} outline-none transition disabled:bg-transparent disabled:border-transparent disabled:cursor-not-allowed">
-                            <span class="absolute inset-y-0 right-3 flex items-center text-xs font-semibold text-slate-400 pointer-events-none">mg</span>
+                            <span class="absolute inset-y-0 right-3 flex items-center text-xs font-semibold text-slate-400 pointer-events-none">${doseUnit()}</span>
                         </div>
                         <div class="relative col-span-2 sm:col-span-4">
                             <select onchange="updateSchedule(${index}, 'site', this.value)" class="w-full p-2.5 border border-slate-300 rounded-lg bg-white text-sm text-slate-600 outline-none focus:ring-2 focus:ring-blue-500 transition">
@@ -1047,6 +1111,68 @@
             saveState();
         }
 
+        function doseUnit() { return (appState && appState.settings.doseUnit) || 'mg'; }
+
+        // Vial sizes in the order they'll be used: the main inventory entry, then any "next" sizes
+        function medicationLots() {
+            const extra = (appState.medication.nextLots || []).filter(l => l.mg > 0);
+            return [{ mg: appState.medication.mg, vials: appState.medication.vials || 0 }, ...extra.map(l => ({ mg: l.mg, vials: l.vials || 0 }))];
+        }
+
+        function renderLots() {
+            const inputCls = 'w-full p-2 border border-slate-300 rounded-lg bg-white text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none';
+            document.getElementById('nextLots').innerHTML = (appState.medication.nextLots || []).map((lot, i) => `
+                <div class="mt-3 pt-3 border-t border-dashed border-slate-200">
+                    <div class="text-xs font-semibold text-slate-500 mb-1">Then, once the vials above run out:</div>
+                    <div class="flex items-end gap-2">
+                        <div class="flex-1">
+                            <label class="block text-[11px] text-slate-400 mb-0.5">${doseUnit()} per Vial</label>
+                            <input type="number" step="0.1" min="0" value="${lot.mg ?? ''}" onchange="updateLot(${i}, 'mg', this.value)" class="${inputCls}">
+                        </div>
+                        <div class="flex-1">
+                            <label class="block text-[11px] text-slate-400 mb-0.5">Vials on Hand</label>
+                            <input type="number" min="0" value="${lot.vials ?? ''}" onchange="updateLot(${i}, 'vials', this.value)" class="${inputCls}">
+                        </div>
+                        <button onclick="removeLot(${i})" title="Remove this vial size" class="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg"><i class="fa-solid fa-trash-can"></i></button>
+                    </div>
+                </div>`).join('');
+        }
+
+        function refreshAfterInventoryChange() {
+            updateActiveVialStats();
+            renderSchedule();
+            clearTimeout(saveTimeout);
+            saveTimeout = setTimeout(saveState, 1000);
+        }
+
+        window.addLot = function() {
+            appState.medication.nextLots.push({ mg: '', vials: '' });
+            renderLots();
+        }
+        window.updateLot = function(i, field, value) {
+            const v = parseFloat(value);
+            appState.medication.nextLots[i][field] = isNaN(v) ? '' : v;
+            refreshAfterInventoryChange();
+        }
+        window.removeLot = function(i) {
+            appState.medication.nextLots.splice(i, 1);
+            renderLots();
+            refreshAfterInventoryChange();
+        }
+        window.setDoseUnit = function(value) {
+            appState.settings.doseUnit = value;
+            renderUI();
+            saveState();
+        }
+        window.selectAllDays = function(containerId) {
+            document.querySelectorAll(`#${containerId} input`).forEach(el => { el.checked = true; });
+            if (containerId === 'npDays') updateNewPeptidePreview(); else updateBuilderPreview();
+        }
+        window.updateNewPeptideUnit = function() {
+            const unit = document.getElementById('npUnit').value;
+            document.querySelectorAll('[data-npunit]').forEach(el => { el.textContent = unit; });
+        }
+
         function newId() { return Math.random().toString(36).substr(2, 9); }
 
         function escapeHtml(text) {
@@ -1060,9 +1186,12 @@
             return d.toISOString().slice(0, 10);
         }
         function weekdayOf(dateStr) { return new Date(dateStr + 'T00:00:00Z').getUTCDay(); }
-        function protocolDates(start, days, weeks) {
+        // Dates on the chosen weekdays from start: `count` doses if given, otherwise `weeks` weeks' worth
+        function protocolDates(start, days, weeks, count) {
             const dates = [];
-            for (let i = 0; i < weeks * 7; i++) {
+            if (!days.length) return dates;
+            const limitDays = count > 0 ? Infinity : weeks * 7;
+            for (let i = 0; i < limitDays && !(count > 0 && dates.length >= count); i++) {
                 const d = addDays(start, i);
                 if (days.includes(weekdayOf(d))) dates.push(d);
             }
@@ -1138,7 +1267,9 @@
             showingNewForm = true;
             const ref = appState;
             const set = (id, v) => { document.getElementById(id).value = v; };
-            ['npName', 'npMg', 'npVials', 'npBacVials', 'npCartCount', 'npDose', 'npVialMg', 'npVialBac'].forEach(id => set(id, ''));
+            ['npName', 'npMg', 'npVials', 'npMg2', 'npVials2', 'npCount', 'npBacVials', 'npCartCount', 'npDose', 'npVialMg', 'npVialBac'].forEach(id => set(id, ''));
+            set('npUnit', 'mg');
+            updateNewPeptideUnit();
             set('npBacMl', ref.agent.ml || 30);
             set('npCartSize', ref.hardware.cartridgeSize || 3);
             set('npPenUnits', ref.settings.penMaxUnits || 60);
@@ -1149,7 +1280,7 @@
             document.getElementById('npHasVial').checked = false;
             document.getElementById('npVialFields').classList.add('hidden');
             renderDayChips('npDays', [], 'updateNewPeptidePreview()');
-            ['npStart', 'npWeeks', 'npDose'].forEach(id => { document.getElementById(id).oninput = updateNewPeptidePreview; });
+            ['npStart', 'npWeeks', 'npCount', 'npDose'].forEach(id => { document.getElementById(id).oninput = updateNewPeptidePreview; });
             updateNewPeptidePreview();
             document.getElementById('resultsPanel').classList.add('hidden');
             renderUI();
@@ -1158,8 +1289,9 @@
         window.updateNewPeptidePreview = function() {
             const start = document.getElementById('npStart').value;
             const weeks = parseInt(document.getElementById('npWeeks').value, 10);
+            const count = parseInt(document.getElementById('npCount').value, 10);
             const days = selectedDays('npDays');
-            document.getElementById('npPreview').innerHTML = start && weeks > 0 && days.length ? describeDates(protocolDates(start, days, weeks)) : 'Pick a start date, number of weeks and at least one day.';
+            document.getElementById('npPreview').innerHTML = start && (weeks > 0 || count > 0) && days.length ? describeDates(protocolDates(start, days, weeks, count)) : 'Pick a start date, number of weeks or doses, and at least one day.';
         }
 
         window.createPeptide = function() {
@@ -1168,13 +1300,15 @@
             const name = val('npName').trim();
             const days = selectedDays('npDays');
             const weeks = parseInt(val('npWeeks'), 10);
+            const count = parseInt(val('npCount'), 10);
+            const unit = val('npUnit');
             const hasVial = document.getElementById('npHasVial').checked;
             const problems = [];
             if (!name) problems.push('a name');
-            if (!(num('npMg') > 0)) problems.push('mg per vial');
+            if (!(num('npMg') > 0)) problems.push(`${unit} per vial`);
             if (!(num('npDose') > 0)) problems.push('a dose');
             if (!val('npStart')) problems.push('a start date');
-            if (!(weeks > 0)) problems.push('number of weeks');
+            if (!(weeks > 0) && !(count > 0)) problems.push('number of weeks or doses');
             if (!days.length) problems.push('at least one day of the week');
             if (hasVial && !(num('npVialMg') > 0 && num('npVialBac') > 0 && val('npVialDate'))) problems.push('the mixed vial details');
             if (problems.length) { alert(`Please enter ${problems.join(', ')}.`); return; }
@@ -1183,16 +1317,16 @@
             const pep = {
                 id: newId(),
                 name,
-                medication: { mg: num('npMg'), vials: num('npVials') || 0 },
+                medication: { mg: num('npMg'), vials: num('npVials') || 0, nextLots: num('npMg2') > 0 ? [{ mg: num('npMg2'), vials: num('npVials2') || 0 }] : [] },
                 agent: { ml: num('npBacMl') || 30, vials: num('npBacVials') || 0 },
                 hardware: { cartridgeSize: num('npCartSize') || 3, cartridgeCount: num('npCartCount') || 0 },
-                settings: { penMaxUnits: num('npPenUnits') || 60, sterilityDays: num('npSterility') || 30, poolLeftovers: true, trackWeight: false, bacOverride: '' },
+                settings: { penMaxUnits: num('npPenUnits') || 60, sterilityDays: num('npSterility') || 30, poolLeftovers: true, trackWeight: false, doseUnit: unit, bacOverride: '' },
                 activeVial: hasVial
                     ? { active: true, dateMixed: val('npVialDate'), mgTotal: num('npVialMg'), bacMl: num('npVialBac') }
                     : { active: false, dateMixed: val('npStart'), mgTotal: num('npMg'), bacMl: num('npCartSize') || 3 },
                 vialArchive: [],
                 protocol: { days, dose },
-                schedule: protocolDates(val('npStart'), days, weeks).map(date => ({ id: newId(), date, dose, taken: false, site: '' }))
+                schedule: protocolDates(val('npStart'), days, weeks, count).map(date => ({ id: newId(), date, dose, taken: false, site: '' }))
             };
             store.peptides.push(pep);
             switchPeptide(pep.id);
@@ -1208,6 +1342,7 @@
             document.getElementById('builderStart').value = lastTaken ? addDays(lastTaken.date, 1) : (last ? last.date : todayStr());
             document.getElementById('builderDose').value = appState.protocol.dose || (last ? last.dose : '');
             document.getElementById('builderWeeks').value = 12;
+            document.getElementById('builderCount').value = '';
             document.getElementById('builderReplace').checked = true;
             renderDayChips('builderDays', days, 'updateBuilderPreview()');
             document.getElementById('doseBuilder').classList.remove('hidden');
@@ -1219,24 +1354,25 @@
                 start: document.getElementById('builderStart').value,
                 dose: parseFloat(document.getElementById('builderDose').value),
                 weeks: parseInt(document.getElementById('builderWeeks').value, 10),
+                count: parseInt(document.getElementById('builderCount').value, 10),
                 days: selectedDays('builderDays'),
                 replace: document.getElementById('builderReplace').checked
             };
         }
 
         window.updateBuilderPreview = function() {
-            const { start, weeks, days, replace } = readBuilder();
+            const { start, weeks, count, days, replace } = readBuilder();
             const el = document.getElementById('builderPreview');
-            if (!start || !(weeks > 0) || !days.length) { el.innerHTML = 'Pick a start date, number of weeks and at least one day.'; return; }
+            if (!start || !(weeks > 0 || count > 0) || !days.length) { el.innerHTML = 'Pick a start date, number of weeks or doses, and at least one day.'; return; }
             const replaced = replace ? appState.schedule.filter(w => !w.taken && w.date >= start).length : 0;
-            el.innerHTML = `Adds ${describeDates(protocolDates(start, days, weeks))}` + (replaced ? `<br>Removes ${replaced} untaken dose${replaced === 1 ? '' : 's'} from ${start} on.` : '');
+            el.innerHTML = `Adds ${describeDates(protocolDates(start, days, weeks, count))}` + (replaced ? `<br>Removes ${replaced} untaken dose${replaced === 1 ? '' : 's'} from ${start} on.` : '');
         }
 
         window.applyDoseBuilder = function() {
-            const { start, dose, weeks, days, replace } = readBuilder();
-            if (!start || !(dose > 0) || !(weeks > 0) || !days.length) { alert('Please enter a start date, dose, number of weeks and at least one day.'); return; }
+            const { start, dose, weeks, count, days, replace } = readBuilder();
+            if (!start || !(dose > 0) || !(weeks > 0 || count > 0) || !days.length) { alert('Please enter a start date, dose, number of weeks or doses, and at least one day.'); return; }
             if (replace) appState.schedule = appState.schedule.filter(w => w.taken || w.date < start);
-            protocolDates(start, days, weeks).forEach(date => appState.schedule.push({ id: newId(), date, dose, taken: false, site: '' }));
+            protocolDates(start, days, weeks, count).forEach(date => appState.schedule.push({ id: newId(), date, dose, taken: false, site: '' }));
             sortSchedule(appState.schedule);
             appState.protocol = { days, dose };
             document.getElementById('doseBuilder').classList.add('hidden');
@@ -1260,7 +1396,7 @@
             if (info.expectedLeftUnits === undefined) return '<span class="text-slate-400">Expected left: --</span>';
             let html = `<div><span class="text-slate-500">Expected left</span> <span class="font-bold text-slate-700">${fmtUnits(info.expectedLeftUnits)} u</span></div>`;
             if (info.wasteUnits !== undefined) {
-                if (info.wasteUnits > 0.05) html += `<div class="font-bold text-amber-700">Waste: ${fmtUnits(info.wasteUnits)} u (${info.wasteMg.toFixed(2)} mg)</div>`;
+                if (info.wasteUnits > 0.05) html += `<div class="font-bold text-amber-700">Waste: ${fmtUnits(info.wasteUnits)} u (${info.wasteMg.toFixed(2)} ${doseUnit()})</div>`;
                 else if (info.wasteUnits < -0.05) html += `<div class="font-semibold text-emerald-700">${fmtUnits(-info.wasteUnits)} u more than expected</div>`;
                 else html += `<div class="font-semibold text-emerald-700">No waste</div>`;
             }
@@ -1277,8 +1413,10 @@
         // Returns the action log plus per-week expected/actual units used by the schedule and results views.
         function simulate() {
             // Execution state variables initialized from Unopened Inventory
+            const lots = medicationLots();
             let sim = {
-                medVials: appState.medication.vials,
+                medVials: lots.reduce((n, l) => n + l.vials, 0),
+                lotsLeft: lots.map(l => l.vials),
                 bacVials: appState.agent.vials,
                 cartridges: appState.hardware.cartridgeCount,
                 activeMedVial: null,
@@ -1301,26 +1439,30 @@
                 };
             }
 
-            // 1. Determine Future Reconstitution Ratio
-            let futureBacMl = parseFloat(appState.settings.bacOverride);
-            let isOverride = true;
+            // 1. Determine Future Reconstitution Ratio (per vial size; vial sizes are used in order)
+            const override = parseFloat(appState.settings.bacOverride);
+            const isOverride = !isNaN(override) && override > 0;
+            const futureDoses = appState.schedule.filter(s => !s.taken && s.dose > 0).map(s => s.dose);
+            const maxFutureDose = Math.max(...futureDoses, 0.1);
+            const minFutureDose = futureDoses.length ? Math.min(...futureDoses) : maxFutureDose;
 
-            const maxFutureDose = Math.max(...appState.schedule.filter(s => !s.taken).map(s => s.dose), 0.1);
-
-            if (isNaN(futureBacMl) || futureBacMl <= 0) {
-                isOverride = false;
-                // Auto Calculate based on FUTURE un-taken doses
-                const penMaxVolMl = appState.settings.penMaxUnits / 100;
-                const reqConcentration = maxFutureDose / penMaxVolMl; 
-                
-                futureBacMl = appState.medication.mg / reqConcentration;
-                if (futureBacMl > appState.hardware.cartridgeSize) futureBacMl = appState.hardware.cartridgeSize;
-                // Whole ml only; rounding down keeps the largest dose within the pen's max units where possible
-                futureBacMl = Math.max(1, Math.floor(futureBacMl));
-            }
-            
-            const futureConcentration = appState.medication.mg / futureBacMl;
-            const maxDoseUnits = Math.round(mgToUnits(maxFutureDose, futureConcentration));
+            const lotPlans = lots.map(lot => {
+                let bacMl = override;
+                if (!isOverride) {
+                    // Auto Calculate based on FUTURE un-taken doses
+                    const reqConcentration = maxFutureDose / (appState.settings.penMaxUnits / 100);
+                    bacMl = Math.min(lot.mg / reqConcentration, appState.hardware.cartridgeSize);
+                    // Whole ml only; rounding down keeps the largest dose within the pen's max units where possible
+                    bacMl = Math.max(1, Math.floor(bacMl));
+                }
+                return { mg: lot.mg, vials: lot.vials, bacMl, concentration: lot.mg / bacMl };
+            });
+            const nextPlan = lotPlans.find(l => l.vials > 0) || lotPlans[0];
+            const futureBacMl = nextPlan.bacMl;
+            const futureConcentration = nextPlan.concentration;
+            const maxDoseUnits = Math.max(...lotPlans.map(l => Math.round(mgToUnits(maxFutureDose, l.concentration))));
+            // Smallest full injection still to come, measured against the vial it will actually come from
+            let minDoseUnits = Infinity;
             
             const log = [];
             const weeks = [];
@@ -1352,16 +1494,18 @@
                 if (!week.taken) snapshotActive();
 
                 const openNewVial = (currentDate) => {
-                    if (sim.medVials <= 0 || sim.cartridges <= 0) return false;
+                    const lotIdx = sim.lotsLeft.findIndex(n => n > 0);
+                    if (lotIdx < 0 || sim.cartridges <= 0) return false;
+                    const plan = lotPlans[lotIdx];
                     
                     // Check BAC expiry
                     if (sim.activeBacVial && calculateDaysBetween(sim.activeBacVial.dateOpened, currentDate) > appState.settings.sterilityDays) {
-                        sim.bacVials -= 1;
-                        weekLog.actions.push({ text: `BAC expired. Opened new ${appState.agent.ml}ml bottle.`, type: 'info' });
-                        sim.activeBacVial = { mlRemaining: appState.agent.ml, dateOpened: currentDate };
+                        // Only open a replacement if one is in stock (handled below)
+                        weekLog.actions.push({ text: `Discarded expired BAC bottle.`, type: 'warn' });
+                        sim.activeBacVial = null;
                     }
 
-                    if (!sim.activeBacVial || sim.activeBacVial.mlRemaining < futureBacMl) {
+                    if (!sim.activeBacVial || sim.activeBacVial.mlRemaining < plan.bacMl) {
                         if (sim.bacVials > 0) {
                             sim.bacVials -= 1;
                             weekLog.actions.push({ text: `Opened new ${appState.agent.ml}ml BAC bottle.`, type: 'info' });
@@ -1371,16 +1515,17 @@
 
                     // Deduct unopened inventory
                     sim.medVials -= 1;
+                    sim.lotsLeft[lotIdx] -= 1;
                     sim.cartridges -= 1;
-                    sim.activeBacVial.mlRemaining -= futureBacMl;
+                    sim.activeBacVial.mlRemaining -= plan.bacMl;
                     
                     sim.activeMedVial = {
-                        mgRemaining: appState.medication.mg,
-                        concentration: futureConcentration,
+                        mgRemaining: plan.mg,
+                        concentration: plan.concentration,
                         dateMixed: currentDate
                     };
                     
-                    weekLog.actions.push({ text: `Reconstituted new ${appState.medication.mg}mg vial with ${futureBacMl}ml of BAC.`, type: 'mix' });
+                    weekLog.actions.push({ text: `Reconstituted new ${plan.mg} ${doseUnit()} vial with ${plan.bacMl}ml of BAC (${fmtUnits(mgToUnits(week.dose, plan.concentration))} units per ${week.dose} ${doseUnit()} dose).`, type: 'mix' });
                     weekLog.actions.push({ text: `Loaded new cartridge into pen.`, type: 'info' });
                     return true;
                 };
@@ -1389,7 +1534,7 @@
                 if (sim.activeMedVial) {
                     const daysOld = calculateDaysBetween(sim.activeMedVial.dateMixed, week.date);
                     if (daysOld > appState.settings.sterilityDays) {
-                        weekLog.actions.push({ text: `Discarded active vial (Expired after ${daysOld} days). Waste: ${sim.activeMedVial.mgRemaining.toFixed(2)}mg.`, type: 'warn' });
+                        weekLog.actions.push({ text: `Discarded active vial (Expired after ${daysOld} days). Waste: ${sim.activeMedVial.mgRemaining.toFixed(2)} ${doseUnit()}.`, type: 'warn' });
                         sim.activeMedVial = null;
                     }
                 }
@@ -1410,12 +1555,13 @@
                         const volumeMl = doseRemaining / sim.activeMedVial.concentration;
                         const units = Math.round(volumeMl * 100);
                         weekLog.unitsDialed.push(units);
+                        if (!week.taken && doseRemaining === week.dose) minDoseUnits = Math.min(minDoseUnits, volumeMl * 100);
                         
                         let siteText = week.site ? ` into ${week.site}` : '';
                         let prefix = week.taken ? `✅ (Taken) Injected` : `Injected`;
                         let type = week.taken ? 'taken' : 'inject';
                         
-                        weekLog.actions.push({ text: `${prefix} ${doseRemaining.toFixed(2)}mg (${units} units)${siteText}.`, type: type });
+                        weekLog.actions.push({ text: `${prefix} ${doseRemaining.toFixed(2)} ${doseUnit()} (${units} units)${siteText}.`, type: type });
                         sim.activeMedVial.mgRemaining -= doseRemaining;
                         doseRemaining = 0;
                     } else {
@@ -1431,12 +1577,12 @@
                             let prefix = week.taken ? `✅ (Taken) Injected` : `Injected`;
                             let type = week.taken ? 'taken' : 'inject';
 
-                            weekLog.actions.push({ text: `${prefix} remaining ${availableMg.toFixed(2)}mg (${units} units)${siteText} from current cartridge.`, type: type });
+                            weekLog.actions.push({ text: `${prefix} remaining ${availableMg.toFixed(2)} ${doseUnit()} (${units} units)${siteText} from current cartridge.`, type: type });
                             doseRemaining -= availableMg;
                             sim.activeMedVial = null; 
                             weekLog.actions.push({ text: `Discarded empty cartridge.`, type: 'info' });
                         } else {
-                            weekLog.actions.push({ text: `Discarded active vial (Insufficient dose remaining). Waste: ${availableMg.toFixed(2)}mg.`, type: 'warn' });
+                            weekLog.actions.push({ text: `Discarded active vial (Insufficient dose remaining). Waste: ${availableMg.toFixed(2)} ${doseUnit()}.`, type: 'warn' });
                             sim.activeMedVial = null;
                         }
                     }
@@ -1450,7 +1596,7 @@
                         const actualMg = (week.actualLeft / 100) * vial.concentration;
                         info.wasteMg = vial.mgRemaining - actualMg;
                         info.wasteUnits = info.expectedLeftUnits - week.actualLeft;
-                        const diffText = info.wasteUnits > 0.05 ? ` Waste: ${fmtUnits(info.wasteUnits)} units (${info.wasteMg.toFixed(2)}mg).`
+                        const diffText = info.wasteUnits > 0.05 ? ` Waste: ${fmtUnits(info.wasteUnits)} units (${info.wasteMg.toFixed(2)} ${doseUnit()}).`
                             : (info.wasteUnits < -0.05 ? ` (${fmtUnits(-info.wasteUnits)} units more than expected.)` : '');
                         weekLog.actions.push({ text: `Actual left after injection: ${week.actualLeft} units (expected ${fmtUnits(info.expectedLeftUnits)}).${diffText}`, type: 'adjust' });
                         if (vial.wasteMg !== undefined) vial.wasteMg += Math.max(0, info.wasteMg);
@@ -1467,22 +1613,34 @@
             }
             snapshotActive();
 
-            return { log, weeks, sim, futureBacMl, isOverride, futureConcentration, maxFutureDose, maxDoseUnits, outOfStock, runOutDate, activeAfterTaken };
+            return { log, weeks, sim, futureBacMl, isOverride, futureConcentration, lotPlans, maxFutureDose, maxDoseUnits, minFutureDose, minDoseUnits, outOfStock, runOutDate, activeAfterTaken };
         }
 
         window.runCalculations = function() {
             if (appState.schedule.length === 0) return;
-            const { log, sim, futureBacMl, isOverride, futureConcentration, maxFutureDose, maxDoseUnits, outOfStock, runOutDate } = simulate();
+            const { log, sim, isOverride, lotPlans, maxFutureDose, maxDoseUnits, minFutureDose, minDoseUnits, outOfStock, runOutDate } = simulate();
+            const unit = doseUnit();
+            // Show every vial size still in stock (or the main one if none are)
+            const plans = lotPlans.filter(l => l.vials > 0).length ? lotPlans.filter(l => l.vials > 0) : lotPlans.slice(0, 1);
+            const multi = plans.length > 1;
 
             // Update UI Output
-            document.getElementById('resOptimalBac').innerText = `${futureBacMl} ml`;
+            const bacs = [...new Set(plans.map(l => l.bacMl))];
+            document.getElementById('resOptimalBac').innerText = `${bacs.join(' / ')} ml`;
             let reason = isOverride ? "Using your custom override amount." : "Auto-calculated in whole ml for future un-taken doses.";
+            if (multi) reason += ' ' + plans.map(l => `${l.mg} ${unit} vials: ${l.bacMl} ml.`).join(' ');
             if (maxDoseUnits > appState.settings.penMaxUnits) {
-                reason += ` Largest dose (${maxFutureDose} mg) is ${maxDoseUnits} units, above your ${appState.settings.penMaxUnits}-unit pen max, so split it into two injections.`;
+                reason += ` Largest dose (${maxFutureDose} ${unit}) is ${maxDoseUnits} units, above your ${appState.settings.penMaxUnits}-unit pen max, so split it into two injections.`;
+            }
+            const minUnits = parseFloat(appState.settings.minUnits);
+            if (minUnits > 0 && isFinite(minDoseUnits)) {
+                reason += minDoseUnits + 0.001 >= minUnits
+                    ? ` Smallest planned injection is ${fmtUnits(minDoseUnits)} units, at or above your ${minUnits}-unit minimum.`
+                    : ` Smallest planned injection is only ${fmtUnits(minDoseUnits)} units, below your ${minUnits}-unit minimum. ${isOverride ? 'Use more BAC water.' : `More BAC water would not fit the ${appState.hardware.cartridgeSize} ml cartridge or would push the largest dose past the pen max.`}`;
             }
             document.getElementById('resOptimalReason').innerText = reason;
-            document.getElementById('resConcentration').innerText = `${futureConcentration.toFixed(1)} mg/ml`;
-            document.getElementById('resUnitMath').innerText = `1 unit = ${(futureConcentration / 100).toFixed(3)} mg`;
+            document.getElementById('resConcentration').innerText = plans.map(l => l.concentration.toFixed(1)).join(' → ') + ` ${unit}/ml`;
+            document.getElementById('resUnitMath').innerText = '1 unit = ' + plans.map(l => `${(l.concentration / 100).toFixed(3)} ${unit}`).join(' → ');
             
             if (outOfStock) {
                 document.getElementById('resWarning').classList.remove('hidden');
@@ -1524,7 +1682,7 @@
                         <div class="shrink-0 w-24">
                             <div class="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-0.5">Dose ${idx + 1}</div>
                             <div class="font-bold ${week.isTaken ? 'text-slate-500' : 'text-slate-800'}">${week.date}</div>
-                            <div class="text-sm font-black mt-1 inline-block px-2 py-0.5 rounded border ${week.isTaken ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-blue-600 bg-blue-50 border-blue-100'}">${week.targetDose} mg</div>
+                            <div class="text-sm font-black mt-1 inline-block px-2 py-0.5 rounded border ${week.isTaken ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-blue-600 bg-blue-50 border-blue-100'}">${week.targetDose} ${doseUnit()}</div>
                         </div>
                         <div class="grow pt-0.5">
                             ${actionHtml}
