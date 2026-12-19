@@ -222,8 +222,8 @@
             </div>
 
             <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-                <h2 class="text-base font-bold text-slate-800">Dose plan by peptide</h2>
-                <p class="text-xs text-slate-500 mt-1">Dose per injection over time, one row per peptide (each row has its own scale and unit). Faded = planned, up to when the plan ends or the stock runs out.</p>
+                <h2 class="text-base font-bold text-slate-800">Weekly dose by peptide</h2>
+                <p class="text-xs text-slate-500 mt-1">Total dose per week (Mon–Sun), one row per peptide (each row has its own scale and unit). Faded = planned, up to when the plan ends or the stock runs out. Ticks = doses taken.</p>
                 <div class="mt-3" id="ovDoses"></div>
             </div>
 
@@ -1429,19 +1429,31 @@
                 const end = planEndOf(p);
                 const sched = p.doses.filter(d => d.t < end || (p.stockOut === null && d.t <= end));
                 if (!sched.length) return;
-                const maxD = Math.max(...sched.map(d => d.dose)) * 1.3 || 1;
+                // Weekly totals (Mon–Sun), so a switch from one weekly dose to several smaller ones reads as the real change
+                const weekStart = t => t - ((new Date(t).getUTCDay() + 6) % 7) * DAY_MS;
+                const weekly = [];
+                sched.forEach(d => {
+                    const ws = weekStart(d.t);
+                    const last = weekly[weekly.length - 1];
+                    if (last && last.t === ws) { last.total += d.dose; last.count++; }
+                    else weekly.push({ t: ws, total: d.dose, count: 1 });
+                });
+                const stopT = end + (p.stockOut === null ? DAY_MS : 0);
+                const maxD = Math.max(...weekly.map(w => w.total)) * 1.3 || 1;
                 const Y = v => y1 - (v / maxD) * (y1 - y0 - 4);
                 grid += `<line x1="${L}" x2="${W - R}" y1="${y1}" y2="${y1}" stroke="#e2e8f0"/>`;
                 labels += svgText(L - 10, y0 + laneH / 2 - 6, p.pep.name, { anchor: 'end', size: 14, weight: 800, fill: '#191919' });
-                labels += svgText(L - 10, y0 + laneH / 2 + 10, `${p.unit} / dose`, { anchor: 'end' });
-                const endX = X(end + (p.stockOut === null ? DAY_MS : 0));
-                // step outline: each dose holds until the next one
+                labels += svgText(L - 10, y0 + laneH / 2 + 10, `${p.unit} / week`, { anchor: 'end' });
+                // step outline: each week's total holds for that week (gaps between weeks drop to zero)
                 const pts = [];
-                sched.forEach((d, j) => {
-                    const next = j + 1 < sched.length ? sched[j + 1].t : end + (p.stockOut === null ? DAY_MS : 0);
-                    pts.push([X(d.t), Y(d.dose)], [X(next), Y(d.dose)]);
+                weekly.forEach((w, j) => {
+                    const wEnd = Math.min(w.t + 7 * DAY_MS, stopT);
+                    const next = weekly[j + 1];
+                    pts.push([X(Math.max(w.t, sched[0].t)), Y(w.total)], [X(wEnd), Y(w.total)]);
+                    if (next && next.t > w.t + 7 * DAY_MS) pts.push([X(wEnd), y1], [X(next.t), y1]);
                 });
-                marks += `<path d="M${X(sched[0].t)},${y1} ${pts.map(q => `L${q[0]},${q[1]}`).join(' ')} L${endX},${y1}Z" fill="${p.color}" opacity="0.10"/>`;
+                const endX = pts[pts.length - 1][0];
+                marks += `<path d="M${pts[0][0]},${y1} ${pts.map(q => `L${q[0]},${q[1]}`).join(' ')} L${endX},${y1}Z" fill="${p.color}" opacity="0.10"/>`;
                 const todayX = X(today);
                 const line = `M${pts.map(q => `${q[0]},${q[1]}`).join(' L')}`;
                 marks += `<clipPath id="past${i}"><rect x="0" y="${y0 - 10}" width="${Math.max(todayX, 0)}" height="${laneH + 10}"/></clipPath>`;
@@ -1449,15 +1461,25 @@
                 marks += `<path d="${line}" fill="none" stroke="${p.color}" stroke-width="2" opacity="0.45" clip-path="url(#fut${i})"/>`;
                 marks += `<path d="${line}" fill="none" stroke="${p.color}" stroke-width="2" clip-path="url(#past${i})"/>`;
                 sched.filter(d => d.taken).forEach(d => { marks += `<line x1="${X(d.t)}" x2="${X(d.t)}" y1="${y1}" y2="${y1 + 5}" stroke="${p.color}" stroke-width="1.5"/>`; });
-                let lastDose = null, lastX = -99;
-                sched.forEach(d => {
-                    if (d.dose !== lastDose) {
-                        const x = X(d.t);
-                        if (x - lastX > 24) { labels += `<text x="${x + 3}" y="${Y(d.dose) - 6}" font-size="11" font-weight="700" fill="#191919">${fmtNum(d.dose)}<title>${fmtNum(d.dose)} ${p.unit} from ${fmtDay(d.t, true)}</title></text>`; lastX = x; }
-                        lastDose = d.dose;
-                    }
+                // hover targets: one per week with its total and number of injections
+                weekly.forEach(w => {
+                    const x0 = X(Math.max(w.t, sched[0].t)), x1 = X(Math.min(w.t + 7 * DAY_MS, stopT));
+                    marks += `<rect x="${x0}" y="${y0}" width="${Math.max(x1 - x0, 1)}" height="${y1 - y0}" fill="transparent"><title>Week of ${fmtDay(w.t, true)}: ${fmtNum(w.total)} ${p.unit} (${w.count} injection${w.count === 1 ? '' : 's'})</title></rect>`;
                 });
-                const lastY = Y(sched[sched.length - 1].dose);
+                // Label each steady stretch (2+ weeks at the same total); one-off partial or transition weeks stay unlabelled
+                const runs = [];
+                weekly.forEach(w => {
+                    const run = runs[runs.length - 1];
+                    if (run && Math.abs(run.total - w.total) < 1e-9) run.weeks++;
+                    else runs.push({ t: w.t, total: w.total, weeks: 1 });
+                });
+                const steady = runs.filter(r => r.weeks >= 2);
+                let lastX = -99;
+                (steady.length ? steady : runs).forEach(r => {
+                    const x = X(Math.max(r.t, sched[0].t));
+                    if (x - lastX > 24) { labels += svgText(x + 3, Y(r.total) - 6, fmtNum(r.total), { weight: 700, fill: '#191919' }); lastX = x; }
+                });
+                const lastY = Y(weekly[weekly.length - 1].total);
                 marks += `<circle cx="${endX}" cy="${lastY}" r="4" fill="${p.color}" stroke="#ffffff" stroke-width="2"/>`;
                 labels += svgText(endX + 8, lastY + 4, `${p.stockOut !== null ? (narrow ? 'Out' : 'Stock out') : (narrow ? 'Ends' : 'Plan ends')} ${fmtDay(end)}`, { weight: 700, fill: p.stockOut !== null ? '#b91c1c' : '#191919' });
                 labels += svgText(endX + 8, lastY + 18, String(new Date(end).getUTCFullYear()));
